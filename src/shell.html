@@ -1,4 +1,9 @@
+<!DOCTYPE html>
+<html lang="en">
 <meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
 <title>Wild Fields 1648</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IM+Fell+English+SC&family=Spectral:ital,wght@0,400;0,600;0,700;1,400&family=Spectral+SC:wght@600;700&display=swap">
@@ -13,10 +18,14 @@
   color-scheme: dark;
 }
 [hidden] { display: none !important; }
-html, body { height: 100%; margin: 0; overflow: hidden; background: var(--ink); color: var(--text); font-family: var(--body); -webkit-user-select: none; user-select: none; }
+html, body { height: 100%; margin: 0; overflow: hidden; overscroll-behavior: none; -webkit-touch-callout: none; -webkit-tap-highlight-color: transparent; background: var(--ink); color: var(--text); font-family: var(--body); -webkit-user-select: none; user-select: none; }
 #game, #overlay { position: fixed; inset: 0; width: 100%; height: 100%; display: block; }
-#game { background: #6d7f8f; outline: none; }
+#game { background: #6d7f8f; outline: none; touch-action: none; }
+#mini { touch-action: none; }
+button { touch-action: manipulation; }
 #overlay { pointer-events: none; z-index: 2; }
+#vig { position: fixed; inset: 0; z-index: 1; pointer-events: none; display: none; background: radial-gradient(ellipse 75% 70% at 50% 46%, rgba(0,0,0,0) 58%, rgba(14,8,3,0.34) 100%); }
+body.qlow #vig { display: block; }
 button { font-family: var(--body); color: var(--text); cursor: pointer; }
 button:focus-visible { outline: 2px solid var(--brass); outline-offset: 2px; }
 .panel { background: linear-gradient(180deg, var(--walnut-2), var(--walnut)); border: 1px solid #0a0704; box-shadow: inset 0 0 0 1px rgba(193,154,82,0.35), 0 6px 24px rgba(0,0,0,0.5); }
@@ -81,8 +90,8 @@ button:focus-visible { outline: 2px solid var(--brass); outline-offset: 2px; }
 .toast.out { opacity: 0; transform: translateY(-6px); }
 
 /* overlays */
-.screen { position: fixed; inset: 0; z-index: 20; display: grid; place-items: center; padding: 20px; overflow-y: auto; background: radial-gradient(ellipse at 50% 40%, rgba(18,13,8,0.25), rgba(18,13,8,0.86) 75%); }
-.card { width: min(560px, 100%); padding: 26px 28px; border-radius: 4px; display: grid; gap: 16px; }
+.screen { position: fixed; inset: 0; z-index: 20; display: grid; place-items: start center; touch-action: pan-y; padding: 20px; overflow-y: auto; background: radial-gradient(ellipse at 50% 40%, rgba(18,13,8,0.25), rgba(18,13,8,0.86) 75%); }
+.card { margin: auto; width: min(560px, 100%); padding: 26px 28px; border-radius: 4px; display: grid; gap: 16px; }
 .title { font-family: var(--display); font-size: clamp(54px, 9vw, 86px); line-height: 0.88; color: var(--parchment); text-shadow: 0 2px 0 #3a2312, 0 0 34px rgba(193,154,82,0.35); letter-spacing: 0.01em; }
 .title small { display: block; font-size: 0.3em; color: var(--brass); letter-spacing: 0.22em; margin-top: 10px; }
 .lede { font-size: 16px; line-height: 1.45; color: var(--parchment-2); margin: 0; max-width: 60ch; }
@@ -117,10 +126,108 @@ details summary { font-family: var(--label); color: var(--brass); cursor: pointe
   .res { min-width: 0; padding-right: 6px; }
   .res small { display: none; }
 }
-@media (prefers-reduced-motion: reduce) { .toast { transition: none; } }
+/* touch: context buttons, press ring, help */
+#tbar { position: fixed; z-index: 7; left: 50%; transform: translateX(-50%); bottom: 206px; display: flex; gap: 6px; }
+.tb { font-family: var(--label); font-size: 14px; letter-spacing: 0.04em; padding: 0 14px; height: 38px; border-radius: 19px; background: rgba(36,24,16,0.92); border: 1px solid var(--brass-dim); color: var(--parchment); box-shadow: 0 3px 12px rgba(0,0,0,0.45); }
+.tb.ok { background: linear-gradient(180deg, #3f6b35, #274a20); border-color: #8fd18a; color: #f1ffe8; }
+#tring { position: fixed; z-index: 4; width: 64px; height: 64px; margin: -32px 0 0 -32px; border-radius: 50%; border: 2px solid rgba(240,226,180,0.95); pointer-events: none; opacity: 0; transform: scale(0.3); }
+#tring.go { animation: tring 0.3s 0.08s linear forwards; }
+#tring.box { opacity: 1; transform: scale(1); border-color: #9ff5c0; box-shadow: 0 0 14px rgba(159,245,192,0.6); }
+@keyframes tring { from { opacity: 0.15; transform: scale(0.3); } to { opacity: 0.95; transform: scale(1); } }
+.touchkeys { display: none; }
+body.touch .deskkeys { display: none; }
+body.touch .touchkeys { display: grid; }
+body.touch .cmd .k { display: none; }
+body.touch #tip { pointer-events: none; }
+@media (hover: none) { .cmd:hover { border-color: var(--brass-dim); box-shadow: none; } .tbtn:hover { border-color: var(--brass-dim); } }
+
+/* phone held sideways: the field gets the screen, panels float in the corners */
+@media (max-height: 560px) {
+  #top { height: 30px; gap: 2px; padding: calc(env(safe-area-inset-top, 0px) + 2px) calc(env(safe-area-inset-right, 0px) + 8px) 2px calc(env(safe-area-inset-left, 0px) + 8px); }
+  .res { min-width: 0; gap: 4px; padding: 0 9px 0 3px; }
+  .res b { font-size: 14px; }
+  .res small { display: none; }
+  .res canvas { width: 18px; height: 18px; }
+  #clock { font-size: 13px; margin-right: 4px; }
+  .tbtn { height: 26px; font-size: 12px; padding: 0 9px; }
+  #bar { display: block; height: 0; padding: 0; border: 0; background: none; box-shadow: none; pointer-events: none; }
+  #bar > * { pointer-events: auto; }
+  #miniwrap { position: fixed; left: calc(env(safe-area-inset-left, 0px) + 8px); bottom: calc(env(safe-area-inset-bottom, 0px) + 6px); width: 122px; height: 114px; }
+  #mini { width: 106px; height: 106px; margin-top: 4px; box-shadow: 0 0 0 2px var(--brass-dim), 0 0 0 4px #0a0704, 0 4px 14px rgba(0,0,0,0.5); }
+  #compass { top: -6px; font-size: 11px; }
+  .mbtn { width: 38px; height: 38px; font-size: 11px; }
+  #btn-idle { left: -6px; bottom: -4px; } #btn-army { right: -6px; bottom: -4px; }
+  #sel { position: fixed; left: calc(env(safe-area-inset-left, 0px) + 140px); right: calc(env(safe-area-inset-right, 0px) + 270px); bottom: calc(env(safe-area-inset-bottom, 0px) + 6px); height: 74px; box-sizing: border-box; grid-template-columns: 54px minmax(0, 1fr); gap: 8px; padding: 6px 8px; overflow: hidden; }
+  #portrait { width: 54px; height: 54px; align-self: center; }
+  #selinfo { gap: 2px; }
+  #selname { font-size: 17px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  #selsub { font-size: 11px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .hpbar { height: 5px; }
+  .stats { display: none; }
+  #queue, #group { flex-wrap: nowrap; overflow: hidden; max-height: 28px; gap: 3px; margin: 0; }
+  #queue:empty, #group:empty { display: none; }
+  .qi, .gi { width: 28px; height: 28px; flex: none; }
+  .gi b { font-size: 10px; }
+  #cmds { position: fixed; right: calc(env(safe-area-inset-right, 0px) + 6px); bottom: calc(env(safe-area-inset-bottom, 0px) + 6px); width: 258px; height: 138px; box-sizing: border-box; gap: 4px; padding: 5px; }
+  #cmds.empty, #sel.none { display: none; }
+  #tip { right: calc(env(safe-area-inset-right, 0px) + 6px); bottom: 150px; width: 250px; padding: 7px 10px; font-size: 12px; }
+  #tip h4 { font-size: 16px; }
+  #tbar { bottom: calc(env(safe-area-inset-bottom, 0px) + 86px); }
+  .tb { height: 34px; font-size: 13px; }
+  #toasts { top: 36px; gap: 4px; }
+  .toast { font-size: 13px; padding: 4px 10px; }
+  #alert { top: 36px; font-size: 17px; }
+  .screen { padding: 8px; }
+  .card { padding: 14px 18px; gap: 9px; }
+  .title { font-size: 42px; }
+  .title small { margin-top: 5px; font-size: 13px; letter-spacing: 0.16em; }
+  #pause .title, #end .title { font-size: 36px !important; }
+  .lede { font-size: 13px; line-height: 1.35; }
+  .opt { grid-template-columns: 92px 1fr; gap: 8px; }
+  .opt > span { font-size: 13px; }
+  .seg button { padding: 6px; font-size: 13px; min-width: 54px; }
+  .go { font-size: 22px; padding: 8px 12px; }
+  .ghost { padding: 7px 10px; font-size: 14px; }
+  details { font-size: 13px; }
+}
+/* phone held upright: grid along the bottom, map in the corner */
+@media (max-width: 620px) and (orientation: portrait) {
+  #top { height: 32px; gap: 0; padding-left: 4px; padding-right: 4px; }
+  .res { min-width: 0; gap: 3px; padding: 0 6px 0 2px; }
+  .res b { font-size: 13px; }
+  .res small { display: none; }
+  .res canvas { width: 16px; height: 16px; }
+  #clock { display: none; }
+  .tbtn { height: 26px; font-size: 11px; padding: 0 6px; min-width: 0; }
+  #bar { display: block; height: 0; padding: 0; border: 0; background: none; box-shadow: none; pointer-events: none; }
+  #bar > * { pointer-events: auto; }
+  #miniwrap { position: fixed; left: 6px; top: calc(env(safe-area-inset-top, 0px) + 44px); width: 112px; height: 112px; }
+  #mini { width: 100px; height: 100px; }
+  .mbtn { width: 36px; height: 36px; font-size: 10px; }
+  #btn-idle { left: -4px; bottom: -6px; } #btn-army { right: -4px; bottom: -6px; }
+  #cmds { position: fixed; left: 6px; right: 6px; bottom: calc(env(safe-area-inset-bottom, 0px) + 6px); height: 150px; box-sizing: border-box; gap: 4px; padding: 5px; }
+  #sel { position: fixed; left: 6px; right: 6px; bottom: calc(env(safe-area-inset-bottom, 0px) + 162px); height: 70px; box-sizing: border-box; grid-template-columns: 52px minmax(0, 1fr); gap: 8px; padding: 6px 8px; overflow: hidden; }
+  #portrait { width: 52px; height: 52px; }
+  #selinfo { gap: 2px; }
+  #selname { font-size: 17px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  #selsub { font-size: 11px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .stats { display: none; }
+  #queue, #group { flex-wrap: nowrap; overflow: hidden; max-height: 26px; gap: 3px; margin: 0; }
+  #queue:empty, #group:empty { display: none; }
+  .qi, .gi { width: 26px; height: 26px; flex: none; }
+  #tip { left: 6px; right: 6px; width: auto; bottom: 240px; font-size: 12px; }
+  #cmds.empty, #sel.none { display: none; }
+  #tbar { bottom: calc(env(safe-area-inset-bottom, 0px) + 240px); }
+  #toasts { top: 40px; }
+  .toast { font-size: 13px; }
+  .card { padding: 16px; }
+  .opt { grid-template-columns: 1fr; gap: 4px; }
+}
+@media (prefers-reduced-motion: reduce) { .toast { transition: none; } #tring.go { animation: none; } }
 </style>
 
 <canvas id="game" tabindex="0" aria-label="Battlefield"></canvas>
+<div id="vig" aria-hidden="true"></div>
 <canvas id="overlay" aria-hidden="true"></canvas>
 
 <div id="top" hidden>
@@ -157,6 +264,8 @@ details summary { font-family: var(--label); color: var(--brass); cursor: pointe
   <div id="cmds" class="panel"></div>
 </div>
 <div id="tip" class="panel" hidden></div>
+<div id="tbar" hidden><button class="tb ok" id="tb-ok" hidden>Build here</button><button class="tb" id="tb-x" hidden>Cancel</button><button class="tb" id="tb-desel" hidden>Deselect</button></div>
+<div id="tring"></div>
 
 <div id="start" class="screen">
   <div class="card panel">
@@ -168,8 +277,17 @@ details summary { font-family: var(--label); color: var(--brass); cursor: pointe
     <button class="go" id="btn-start" disabled>Loading…</button>
     <p class="credit" style="margin:8px 0 0;font-size:12px;opacity:.6;text-align:center">Scanned rocks, plants, props and textures: Poly Haven (CC0)</p>
     <details>
-      <summary>Orders and keys</summary>
-      <div class="keys">
+      <summary>How to play</summary>
+      <div class="keys touchkeys">
+        <kbd>Tap</kbd><span>Select a man or a building. With men selected, tap the ground, a forest, a mine or the enemy to give the order.</span>
+        <kbd>Double tap</kbd><span>Select every man of that kind on screen.</span>
+        <kbd>Drag</kbd><span>Move the map. Two fingers: pinch to zoom, twist to turn.</span>
+        <kbd>Hold, then drag</kbd><span>Box-select a regiment.</span>
+        <kbd>Hold and let go</kbd><span>Order to that spot. With a building selected it sets the rally point.</span>
+        <kbd>Grid buttons</kbd><span>Tap to build, train or research. Hold a button to queue five.</span>
+        <kbd>Idle, Army</kbd><span>Next idle peasant, the whole army. Tap the round map to look there.</span>
+      </div>
+      <div class="keys deskkeys">
         <kbd>Left click / drag</kbd><span>Select, box-select. Shift adds. Double-click selects that type on screen.</span>
         <kbd>Right click</kbd><span>Move, attack, gather, build or repair, depending on what is under the cursor.</span>
         <kbd>Right drag</kbd><span>Draw the front line: the regiment forms up along it, facing away from you.</span>

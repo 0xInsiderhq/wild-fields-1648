@@ -6,7 +6,26 @@ const CAM = { tx: 20, tz: 108, dist: 34, yaw: -Math.PI / 4, minD: 9, maxD: 78, p
 const FOGTEX = (() => { const t = new THREE.DataTexture(new Uint8Array(N * N * 4), N, N, THREE.RGBAFormat); t.magFilter = t.minFilter = THREE.LinearFilter; t.needsUpdate = true; return t; })();
 const WEAR_RES = N * 4;
 const WEARTEX = (() => { const t = new THREE.DataTexture(new Uint8Array(WEAR_RES * WEAR_RES * 4), WEAR_RES, WEAR_RES, THREE.RGBAFormat); t.magFilter = t.minFilter = THREE.LinearFilter; t.needsUpdate = true; return t; })();
-const U = { time: { value: 0 }, fog: { value: FOGTEX }, cloud: { value: null }, fogOn: { value: 1 }, wear: { value: WEARTEX } };
+const U = { time: { value: 0 }, fog: { value: FOGTEX }, cloud: { value: null }, fogOn: { value: 1 }, wear: { value: WEARTEX }, grade: { value: 0 } };
+// unexplored land reads as an old map: dim, sepia, with a soft misty edge; land seen before is greyed and dimmed
+const SHROUD_GLSL = `
+vec3 wfShroud(vec3 c, vec2 wp){
+  float fv = texture2D(uFog, wp / ${N.toFixed(1)}).r;
+  float m = texture2D(uCloud, wp * 0.06 + vec2(uTime * 0.012, -uTime * 0.008)).r;
+  float v = mix(1.0, clamp(fv + (m - 0.5) * 0.26 * (1.0 - smoothstep(0.8, 1.0, fv)), 0.0, 1.0), uFogOn);
+  float l = dot(c, vec3(0.299, 0.587, 0.114));
+  vec3 lost = vec3(l) * vec3(0.98, 0.9, 0.76) * 0.42 + vec3(0.03, 0.026, 0.02);
+  vec3 seen = mix(vec3(l), c, 0.5) * 0.62;
+  vec3 o = mix(lost, seen, smoothstep(0.1, 0.46, v));
+  return mix(o, c, smoothstep(0.52, 0.94, v));
+}
+vec3 wfGrade(vec3 c){
+  if (uGrade < 0.5) return c;
+  float l = dot(c, vec3(0.299, 0.587, 0.114));
+  c = mix(vec3(l), c, 0.95);
+  c = c * vec3(1.03, 1.0, 0.95) + vec3(0.012, 0.008, 0.0);
+  return mix(c, c * c * (3.0 - 2.0 * c), 0.2);
+}`;
 const SKY = { zenith: new THREE.Color('#5d86b8'), horizon: new THREE.Color('#d9d2bd'), haze: new THREE.Color('#c9cdc4') };
 const _ray = new THREE.Raycaster(), _v2 = new THREE.Vector2(), _v3 = new THREE.Vector3();
 
@@ -14,7 +33,7 @@ const _ray = new THREE.Raycaster(), _v2 = new THREE.Vector2(), _v3 = new THREE.V
 function patchMat(mat, opt = {}) {
   const prev = mat.onBeforeCompile;
   mat.onBeforeCompile = (sh, r) => {
-    sh.uniforms.uFog = U.fog; sh.uniforms.uTime = U.time; sh.uniforms.uCloud = U.cloud; sh.uniforms.uFogOn = U.fogOn; sh.uniforms.uWear = U.wear;
+    sh.uniforms.uFog = U.fog; sh.uniforms.uTime = U.time; sh.uniforms.uCloud = U.cloud; sh.uniforms.uFogOn = U.fogOn; sh.uniforms.uWear = U.wear; sh.uniforms.uGrade = U.grade;
     sh.vertexShader = 'varying vec3 vWP;\nuniform float uTime;\nuniform sampler2D uWear;\n' + sh.vertexShader.replace('#include <project_vertex>', `
       ${opt.wear ? `{ vec4 ip2 = vec4(0.0, 0.0, 0.0, 1.0);
         #ifdef USE_INSTANCING
@@ -34,10 +53,9 @@ function patchMat(mat, opt = {}) {
         wpp = instanceMatrix * wpp;
       #endif
       vWP = (modelMatrix * wpp).xyz;`);
-    sh.fragmentShader = 'uniform sampler2D uFog; uniform sampler2D uCloud; uniform float uTime; uniform float uFogOn; varying vec3 vWP;\n' + sh.fragmentShader.replace('#include <dithering_fragment>', `#include <dithering_fragment>
-      float fv = mix(1.0, texture2D(uFog, vec2(vWP.x / ${N.toFixed(1)}, vWP.z / ${N.toFixed(1)})).r, uFogOn);
+    sh.fragmentShader = 'uniform sampler2D uFog; uniform sampler2D uCloud; uniform float uTime; uniform float uFogOn; uniform float uGrade; varying vec3 vWP;\n' + SHROUD_GLSL + '\n' + sh.fragmentShader.replace('#include <dithering_fragment>', `#include <dithering_fragment>
       float cl = texture2D(uCloud, vWP.xz * 0.011 + vec2(uTime * 0.006, uTime * 0.0025)).r;
-      gl_FragColor.rgb *= fv * (1.0 - smoothstep(0.45, 0.85, cl) * 0.28);`);
+      gl_FragColor.rgb = wfShroud(wfGrade(gl_FragColor.rgb * (1.0 - smoothstep(0.45, 0.85, cl) * 0.28)), vWP.xz);`);
     if (prev) prev(sh, r);
   };
   mat.customProgramCacheKey = () => 'p' + (opt.wind || '') + (opt.key || '') + (opt.wear ? 'w' : '') + (prev ? 'x' : '');
@@ -122,6 +140,8 @@ function applyQuality() {
   if (sun.shadow.map) { sun.shadow.map.dispose(); sun.shadow.map = null; }
   scene.traverse(o => { if (o.material) { const ms = Array.isArray(o.material) ? o.material : [o.material]; ms.forEach(m => m.needsUpdate = true); } });
   setupPost();
+  U.grade.value = q < 2 ? 1 : 0;
+  document.body.classList.toggle('qlow', q < 2);
   resize();
 }
 function setupPost() {
@@ -161,7 +181,7 @@ function setupPost() {
 function resize() {
   const cv = renderer.domElement;
   VW = cv.clientWidth || innerWidth; VH = cv.clientHeight || innerHeight;
-  DPR = Math.min(window.devicePixelRatio || 1, QUAL.level >= 3 ? 2 : QUAL.level === 2 ? 1.5 : 1);
+  DPR = Math.min(window.devicePixelRatio || 1, QUAL.level >= 3 ? 2 : QUAL.level === 2 ? 1.5 : QUAL.level === 1 && typeof TOUCH !== 'undefined' && TOUCH.on ? 1.5 : 1);
   renderer.setPixelRatio(DPR);
   renderer.setSize(VW, VH, false);
   camera.aspect = VW / VH; camera.updateProjectionMatrix();
@@ -206,8 +226,28 @@ function groundAt(sx, sy) {
   return { x: o.x + d.x * t, z: o.z + d.z * t };
 }
 function project(x, y, z) { _v3.set(x, y, z).project(camera); return { x: (_v3.x + 1) / 2 * VW, y: (1 - _v3.y) / 2 * VH, z: _v3.z }; }
-function updateFogTex() {
-  const d = FOGTEX.image.data, V = G.vis;
-  for (let i = 0; i < N * N; i++) { const v = V[i] === 2 ? 255 : V[i] === 1 ? 118 : 16; d[i * 4] = v; d[i * 4 + 1] = v; d[i * 4 + 2] = v; d[i * 4 + 3] = 255; }
+// the fog texture is blurred (round, soft edges instead of stair steps) and eases towards the new state
+const FOGS = { tgt: new Float32Array(N * N), cur: new Float32Array(N * N), tmp: new Float32Array(N * N), live: false };
+function updateFogTex(snap) {
+  const V = G.vis, T = FOGS.tgt, M = FOGS.tmp;
+  for (let i = 0; i < N * N; i++) T[i] = V[i] === 2 ? 255 : V[i] === 1 ? 118 : 16;
+  for (let k = 0; k < 2; k++) {
+    for (let z = 0; z < N; z++) for (let x = 0; x < N; x++) { const i = z * N + x; M[i] = (T[i] * 2 + T[x > 0 ? i - 1 : i] + T[x < N - 1 ? i + 1 : i]) * 0.25; }
+    for (let z = 0; z < N; z++) for (let x = 0; x < N; x++) { const i = z * N + x; T[i] = (M[i] * 2 + M[z > 0 ? i - N : i] + M[z < N - 1 ? i + N : i]) * 0.25; }
+  }
+  if (snap !== false) FOGS.cur.set(T);
+  FOGS.live = true;
+  fogUpload();
+}
+function fogUpload() {
+  const d = FOGTEX.image.data, C = FOGS.cur;
+  for (let i = 0; i < N * N; i++) { const v = C[i]; d[i * 4] = v; d[i * 4 + 1] = v; d[i * 4 + 2] = v; d[i * 4 + 3] = 255; }
   FOGTEX.needsUpdate = true;
+}
+function easeFog(dt) {
+  if (!FOGS.live) return;
+  const C = FOGS.cur, T = FOGS.tgt, k = Math.min(1, dt * 5);
+  let moved = false;
+  for (let i = 0; i < N * N; i++) { const d = T[i] - C[i]; if (d > 0.6 || d < -0.6) { C[i] += d * k; moved = true; } else C[i] = T[i]; }
+  if (moved) fogUpload(); else FOGS.live = false;
 }

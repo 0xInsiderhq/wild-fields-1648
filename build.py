@@ -11,7 +11,7 @@ import base64, json, os
 
 ROOT = os.path.dirname(os.path.abspath(__file__))
 ORDER = ['core', 'map', 'entities', 'ai', 'game', 'r_core', 'r_assets', 'r_terrain', 'r_build',
-         'r_units', 'r_veg', 'r_ents', 'r_fx', 'icons', 'ui', 'audio', 'main']
+         'r_units', 'r_veg', 'r_ents', 'r_fx', 'icons', 'ui', 'touch', 'audio', 'main']
 
 js = '\n'.join(open(os.path.join(ROOT, 'src', n + '.js'), encoding='utf-8').read() for n in ORDER)
 shell = open(os.path.join(ROOT, 'src', 'shell.html'), encoding='utf-8').read()

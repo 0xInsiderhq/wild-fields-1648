@@ -311,7 +311,7 @@ function buildWater(root) {
   const mat = new THREE.ShaderMaterial({
     transparent: true, depthWrite: false,
     uniforms: {
-      uTime: U.time, uFog: U.fog, uCloud: U.cloud, uFogOn: U.fogOn, uH: { value: heightTex() },
+      uTime: U.time, uFog: U.fog, uCloud: U.cloud, uFogOn: U.fogOn, uGrade: U.grade, uH: { value: heightTex() },
       uSun: { value: new THREE.Vector3(0.55, 0.62, 0.38).normalize() },
       uSky: { value: new THREE.Color('#6d93c4').convertSRGBToLinear() }, uHor: { value: new THREE.Color('#cfd3c6').convertSRGBToLinear() },
       uDeep: { value: new THREE.Color('#1f3a3c').convertSRGBToLinear() }, uShallow: { value: new THREE.Color('#5d7258').convertSRGBToLinear() },
@@ -319,7 +319,8 @@ function buildWater(root) {
     },
     vertexShader: 'varying vec3 vWP; void main(){ vec4 w = modelMatrix * vec4(position, 1.0); vWP = w.xyz; gl_Position = projectionMatrix * viewMatrix * w; }',
     fragmentShader: `#include <common>
-      uniform float uTime; uniform sampler2D uH; uniform sampler2D uFog; uniform sampler2D uCloud; uniform float uFogOn;
+      uniform float uTime; uniform sampler2D uH; uniform sampler2D uFog; uniform sampler2D uCloud; uniform float uFogOn; uniform float uGrade;
+      ${SHROUD_GLSL}
       uniform vec3 uSun; uniform vec3 uSky; uniform vec3 uHor; uniform vec3 uDeep; uniform vec3 uShallow; uniform vec3 uFogC; uniform float uFogN; uniform float uFogF;
       varying vec3 vWP;
       float h2(vec2 p){ return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
@@ -341,7 +342,6 @@ function buildWater(root) {
         float foam = (1.0 - smoothstep(0.0, 0.07, depth)) * smoothstep(0.35, 0.8, vn(p * 4.0 + vec2(uTime * 0.4, 0.0)));
         col = mix(col, vec3(0.85, 0.86, 0.8), foam * 0.6);
         float a = clamp(smoothstep(0.0, 0.12, depth) * 0.8 + fres * 0.25 + foam * 0.4, 0.0, 0.94);
-        float fv = mix(1.0, texture2D(uFog, p / ${N.toFixed(1)}).r, uFogOn);
         float cl = texture2D(uCloud, p * 0.011 + vec2(uTime * 0.006, uTime * 0.0025)).r;
         col *= (1.0 - smoothstep(0.45, 0.85, cl) * 0.25);
         gl_FragColor = vec4(col, a);
@@ -349,7 +349,7 @@ function buildWater(root) {
         #include <encodings_fragment>
         float fd = length(cameraPosition - vWP);
         gl_FragColor.rgb = mix(gl_FragColor.rgb, uFogC, smoothstep(uFogN, uFogF, fd));
-        gl_FragColor.rgb *= fv;
+        gl_FragColor.rgb = wfShroud(wfGrade(gl_FragColor.rgb), p);
       }`,
   });
   const water = new THREE.Mesh(new THREE.PlaneGeometry(N, N, 1, 1), mat);

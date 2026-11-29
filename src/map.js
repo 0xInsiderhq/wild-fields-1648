@@ -111,18 +111,45 @@ function genMap(seed, players) {
       }
     }
   });
-  // ---- deposits
+  // a grove right behind every town and lone trees scattered around it
+  starts.forEach(s => {
+    const away = Math.atan2(s.z - 64, s.x - 64), cx = s.x + Math.cos(away) * 15, cz = s.z + Math.sin(away) * 15;
+    for (let z = -5; z <= 5; z++) for (let x = -5; x <= 5; x++) {
+      const tx = Math.round(cx + x), tz = Math.round(cz + z);
+      if (!inMap(tx, tz) || G.terr[idx(tx, tz)] >= 3 || nearStart(tx, tz, 10)) continue;
+      if (hyp(x, z) < 3.4 + noise3(tx * 0.31, tz * 0.31) * 1.8) plantTree(tx, tz, noise2);
+    }
+    for (let j = 0; j < 14; j++) {
+      const a = rnd() * Math.PI * 2, r = rr(10.5, 17), tx = Math.round(s.x + Math.cos(a) * r), tz = Math.round(s.z + Math.sin(a) * r);
+      if (inMap(tx, tz) && G.terr[idx(tx, tz)] < 3) plantTree(tx, tz, noise2);
+    }
+  });
+  // ---- deposits: every town gets two gold mines, two quarries and two berry thickets close by
+  const near = (type, s, ang, dist, size, amt) => {
+    for (let t = 0; t < 14; t++) {
+      const a = ang + (t ? (t % 2 ? 1 : -1) * Math.ceil(t / 2) * 0.14 : 0), d = dist + (t > 6 ? 1.5 : 0);
+      if (placeDeposit(type, s.x + Math.cos(a) * d, s.z + Math.sin(a) * d, size, amt)) return true;
+    }
+    return false;
+  };
+  const thicket = (s, ang, dist, n) => {
+    const bx = s.x + Math.cos(ang) * dist, bz = s.z + Math.sin(ang) * dist;
+    for (let j = 0; j < n; j++) placeDeposit('berry', bx + (j % 4) * 1.15 - 1.7, bz + Math.floor(j / 4) * 1.25 - 0.6, 1, 180);
+  };
   starts.forEach((s, k) => {
     const away = Math.atan2(s.z - 64, s.x - 64), toward = away + Math.PI;
-    placeDeposit('gold', s.x + Math.cos(toward + 0.9) * 11, s.z + Math.sin(toward + 0.9) * 11, 2, 2500);
-    placeDeposit('stone', s.x + Math.cos(toward - 0.9) * 11, s.z + Math.sin(toward - 0.9) * 11, 2, 2000);
-    const ba = away + Math.PI * (rnd() < 0.5 ? 0.5 : -0.5), bx = s.x + Math.cos(ba) * 6.5, bz = s.z + Math.sin(ba) * 6.5;
-    for (let j = 0; j < 6; j++) placeDeposit('berry', bx + (j % 3) * 1.2 - 1.2, bz + Math.floor(j / 3) * 1.3, 1, 160);
+    near('gold', s, toward + 0.9, 11, 2, 3000);
+    near('stone', s, toward - 0.9, 11, 2, 2500);
+    near('gold', s, away + 1.45, 11, 2, 2200);
+    near('stone', s, away - 1.45, 11, 2, 2000);
+    const side = rnd() < 0.5 ? 1 : -1;
+    thicket(s, away + side * Math.PI * 0.5, 6.5, 8);
+    thicket(s, toward - side * 0.35, 8, 6);
   });
-  for (let k = 0; k < 10; k++) {
+  for (let k = 0; k < 16; k++) {
     for (let tries = 0; tries < 80; tries++) {
       const x = rr(14, 114), z = rr(14, 114);
-      if (nearStart(x, z, 28)) continue;
+      if (nearStart(x, z, 24)) continue;
       if (placeDeposit(k % 2 ? 'stone' : 'gold', x, z, 2, k % 2 ? 2400 : 3000)) break;
     }
   }

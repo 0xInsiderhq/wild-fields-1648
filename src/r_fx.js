@@ -18,7 +18,7 @@ function makePS(max, tex, blending, order) {
       void main(){ vC = color; vR = rot; vW = position; vec4 mv = modelViewMatrix * vec4(position, 1.0); gl_PointSize = min(size * uScale / max(0.5, -mv.z), 512.0); gl_Position = projectionMatrix * mv; }`,
     fragmentShader: `uniform sampler2D map; uniform sampler2D uFog; uniform float uFogOn; varying vec4 vC; varying float vR; varying vec3 vW;
       void main(){ vec2 p = gl_PointCoord - 0.5; float c = cos(vR), s = sin(vR); p = vec2(c * p.x - s * p.y, s * p.x + c * p.y) + 0.5;
-        vec4 t = texture2D(map, p); float fv = mix(1.0, texture2D(uFog, vW.xz / ${N.toFixed(1)}).r, uFogOn);
+        vec4 t = texture2D(map, p); float fv = mix(1.0, mix(0.3, 1.0, smoothstep(0.06, 0.9, texture2D(uFog, vW.xz / ${N.toFixed(1)}).r)), uFogOn);
         gl_FragColor = vec4(vC.rgb * t.rgb * fv, t.a * vC.a); }`,
     transparent: true, depthWrite: false, blending,
   });
@@ -277,7 +277,7 @@ function drawMinimap() {
   for (const u of G.units) { if (u.team !== 0 && !visibleAt(u.x, u.z)) continue; w.fillStyle = u.team === 0 ? '#ffd8d0' : TEAM_COLORS[u.team]; w.fillRect(u.x * 2 - 1, u.z * 2 - 1, 2.5, 2.5); }
   // fog
   const img = w.getImageData(0, 0, N * 2, N * 2), D = img.data;
-  for (let y = 0; y < N * 2; y++) for (let x = 0; x < N * 2; x++) { const v = G.vis[(y >> 1) * N + (x >> 1)]; if (v === 2) continue; const k = (y * N * 2 + x) * 4, f = v === 1 ? 0.5 : 0.08; D[k] *= f; D[k + 1] *= f; D[k + 2] *= f; }
+  for (let y = 0; y < N * 2; y++) for (let x = 0; x < N * 2; x++) { const v = G.vis[(y >> 1) * N + (x >> 1)]; if (v === 2) continue; const k = (y * N * 2 + x) * 4; if (v === 1) { D[k] *= 0.55; D[k + 1] *= 0.55; D[k + 2] *= 0.55; } else { const l = (D[k] * 0.3 + D[k + 1] * 0.59 + D[k + 2] * 0.11) * 0.36; D[k] = l * 0.98 + 8; D[k + 1] = l * 0.9 + 7; D[k + 2] = l * 0.76 + 5; } }
   w.putImageData(img, 0, 0);
   for (const p of UI.pings) { const a = 1 - (G.t - p.t) / 3; if (a <= 0) continue; w.strokeStyle = `rgba(255,80,60,${a})`; w.lineWidth = 2; w.beginPath(); w.arc(p.x * 2, p.z * 2, 6 + (1 - a) * 14, 0, 7); w.stroke(); }
   // draw rotated so screen-up matches the camera

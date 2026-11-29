@@ -2,7 +2,7 @@
 
 A real-time strategy game set on the Ukrainian steppe in 1648, written by Claude Opus 5.5 and played in one browser tab. Raise a Cossack town, farm, fell forests, quarry stone, mine gold, train pikemen, musketeers, Cossack horse and field guns, and burn the rival town halls before they burn yours.
 
-**[Play it in your browser](https://0xinsiderhq.github.io/wild-fields-1648/)** · desktop, give it a few seconds to load the scans · follow the build on X [@0xInsiderf5](https://x.com/0xInsiderf5)
+**[Play it in your browser](https://0xinsiderhq.github.io/wild-fields-1648/)** · desktop and phone, give it a few seconds to load the scans · follow the build on X [@0xInsiderf5](https://x.com/0xInsiderf5)
 
 ![Wild Fields 1648, a regiment marching through a Cossack village](media/preview.webp)
 
@@ -14,6 +14,8 @@ A real-time strategy game set on the Ukrainian steppe in 1648, written by Claude
 - AI opponents that build, gather, research and attack; a 20 minute AI vs AI match runs without errors
 - Burnt buildings leave ruins (log cribs, stone walls, a brick stove), new buildings clear the bushes on their plot
 - Sound synthesised in code, no samples
+- Phone controls: tap to select and order, drag to move the map, pinch to zoom, twist to turn, hold and drag to box-select
+- Unexplored land drawn as an old sepia map instead of black, with a soft edge that clears as you scout
 
 ## From the first build to v3
 

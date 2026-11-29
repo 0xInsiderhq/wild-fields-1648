@@ -4,7 +4,7 @@
 // their baked colour, so one draw call can show a red coat with brass buttons and a black leather belt.
 const UR = { parts: {}, root: null, cap: 0 };
 const HK = 0.4;            // metres -> world units
-const HS = 1.1;            // heads slightly large so faces and hats read from the RTS camera
+const HS = 1.04;           // heads slightly large so faces and hats read from the RTS camera
 const TAU = Math.PI * 2;
 const V3 = THREE.Vector3;
 const lc = hex => new THREE.Color(hex).convertSRGBToLinear();
@@ -53,7 +53,7 @@ function xf(g, x = 0, y = 0, z = 0, rx = 0, ry = 0, rz = 0, sx = 1, sy = sx, sz 
   return g;
 }
 // profile [[r, y], ...] from bottom to top; faces point outward
-function lathe(prof, seg = 10, sx = 1, sz = 1, phi0 = 0, phiL = TAU) {
+function lathe(prof, seg = 12, sx = 1, sz = 1, phi0 = 0, phiL = TAU) {
   const g = new THREE.LatheGeometry(prof.map(([r, y]) => new THREE.Vector2(Math.max(0, r), y)), seg, phi0, phiL);
   if (sx !== 1 || sz !== 1) g.scale(sx, 1, sz);
   return g;
@@ -134,7 +134,7 @@ function partGeos() {
   };
   P.shinK = shin('#211a15'); P.shinR = shin('#8e2a1e'); P.shinB = shin('#4c3424');
   // ---- arms ----
-  P.upper = merge([paint(sph(0.07, 0, -0.012, 0, 1, 1, 1), TINT(1)), paint(lathe([[0, -0.305], [0.048, -0.3], [0.055, -0.24], [0.06, -0.12], [0.064, -0.03], [0, 0.0]], 10, 0.95), TINT(0.97))]);
+  P.upper = merge([paint(sph(0.07, 0, -0.012, 0, 1, 1, 1), TINT(1)), paint(lathe([[0, -0.305], [0.053, -0.3], [0.061, -0.24], [0.068, -0.12], [0.071, -0.03], [0, 0.0]], 12, 0.97), TINT(0.97))]);
   P.fore = merge([
     paint(lathe([[0, -0.25], [0.043, -0.245], [0.047, -0.2], [0.047, -0.1], [0.054, -0.02], [0, 0.012]], 10, 0.95), TINT(0.96)),
     paint(lathe([[0.049, -0.258], [0.055, -0.25], [0.056, -0.2], [0.05, -0.19]], 10), TINT(0.72)),
@@ -395,13 +395,30 @@ function tintMat(m) {
   m.userData.tinted = true;
   const prev = m.onBeforeCompile;
   m.onBeforeCompile = (sh, r) => {
-    sh.vertexShader = 'attribute float tint;\n' + sh.vertexShader.replace('#include <color_vertex>', `
+    sh.vertexShader = 'attribute float tint;\nvarying vec3 vLP;\nvarying float vUp;\nvarying float vCloth;\n' + sh.vertexShader.replace('#include <color_vertex>', `
       #ifdef USE_COLOR
         vColor = color;
       #endif
       #ifdef USE_INSTANCING_COLOR
         vColor.xyz *= mix(vec3(1.0), instanceColor.xyz, tint);
+      #endif
+      vLP = position; vCloth = tint; vUp = normal.y;
+      #ifdef USE_INSTANCING
+        vUp = normalize(mat3(instanceMatrix) * normal).y;
       #endif`);
+    // cloth that reads as cloth: soft shadow on everything facing down, uneven dye and wear, a light sheen at grazing angles
+    sh.fragmentShader = `varying vec3 vLP; varying float vUp; varying float vCloth;
+      float wfH(vec3 p){ p = fract(p * 0.3183099 + 0.1); p *= 17.0; return fract(p.x * p.y * p.z * (p.x + p.y + p.z)); }
+      float wfN(vec3 x){ vec3 i = floor(x), f = fract(x); f = f * f * (3.0 - 2.0 * f);
+        return mix(mix(mix(wfH(i), wfH(i + vec3(1,0,0)), f.x), mix(wfH(i + vec3(0,1,0)), wfH(i + vec3(1,1,0)), f.x), f.y),
+                   mix(mix(wfH(i + vec3(0,0,1)), wfH(i + vec3(1,0,1)), f.x), mix(wfH(i + vec3(0,1,1)), wfH(i + vec3(1,1,1)), f.x), f.y), f.z); }
+      ` + sh.fragmentShader.replace('#include <color_fragment>', `#include <color_fragment>
+      { float n1 = wfN(vLP * 13.0), n2 = wfN(vLP * 41.0 + 7.0);
+        float wear = mix(1.0, 0.9 + 0.16 * n1 + 0.05 * n2, 0.55 + 0.45 * vCloth);
+        float under = mix(0.6, 1.0, smoothstep(-0.75, 0.45, vUp));
+        diffuseColor.rgb *= wear * under; }`).replace('#include <emissivemap_fragment>', `#include <emissivemap_fragment>
+      { float fr = pow(1.0 - clamp(dot(normalize(vNormal), normalize(vViewPosition)), 0.0, 1.0), 3.0);
+        totalEmissiveRadiance += diffuseColor.rgb * fr * 0.2; }`);
     if (prev) prev(sh, r);
   };
   return m;

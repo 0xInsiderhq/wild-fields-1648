@@ -26,7 +26,7 @@ function pickAt(sx, sy) {
     if (Math.abs(u.x - CAM.tx) > CAM.dist * 1.6 + 10 || Math.abs(u.z - CAM.tz) > CAM.dist * 1.6 + 10) continue;
     const h = u.d.cls === 'cav' ? 0.5 : 0.3;
     const s = project(u.x, Math.max(heightAt(u.x, u.z), 0) + h, u.z);
-    const d = hyp(s.x - sx, s.y - sy), rad = Math.max(10, u.d.r * ppt * 1.3 + 4);
+    const d = hyp(s.x - sx, s.y - sy), rad = Math.max(TOUCH.on ? 22 : 10, u.d.r * ppt * 1.3 + (TOUCH.on ? 10 : 4));
     if (d < rad && d < bd) { bd = d; best = u; }
   }
   if (best) return best;
@@ -41,11 +41,12 @@ function resourceAt(g) {
   if (!g || !inMap(g.tx, g.tz)) return null;
   // be generous: look at the tile and its neighbours for a tree or deposit
   let best = null, bd = 1e9;
-  for (let z = -1; z <= 1; z++) for (let x = -1; x <= 1; x++) {
+  const R = TOUCH.on ? 2 : 1, lim = TOUCH.on ? 2.1 : 1.1; // a fingertip is wider than a cursor
+  for (let z = -R; z <= R; z++) for (let x = -R; x <= R; x++) {
     const tx = g.tx + x, tz = g.tz + z; if (!inMap(tx, tz)) continue;
     const i = idx(tx, tz);
     if (G.vis[i] === 0) continue;
-    if (G.tree[i] || G.dep[i]) { const d = hyp(tx + 0.5 - g.x, tz + 0.5 - g.z); if (d < bd && d < 1.1) { bd = d; best = jobFromTile(0, tx, tz); } }
+    if (G.tree[i] || G.dep[i]) { const d = hyp(tx + 0.5 - g.x, tz + 0.5 - g.z); if (d < bd && d < lim) { bd = d; best = jobFromTile(0, tx, tz); } }
   }
   return best;
 }
@@ -137,7 +138,7 @@ function clickSelect(sx, sy, shift, dbl) {
   sfx('select');
   if (hit.team === 0) voice('select', hit);
 }
-function onScreen(u) { const s = project(u.x, heightAt(u.x, u.z) + 0.3, u.z); return s.z < 1 && s.x >= 0 && s.x <= VW && s.y >= 40 && s.y <= VH - 200; }
+function onScreen(u) { const s = project(u.x, heightAt(u.x, u.z) + 0.3, u.z); return s.z < 1 && s.x >= 0 && s.x <= VW && s.y >= 40 && s.y <= VH - (TOUCH.on ? 80 : 200); }
 
 // ---------- building placement ----------
 function startPlace(type) {
@@ -146,6 +147,7 @@ function startPlace(type) {
   if (!canAfford(0, d.cost)) { toast(needText(0, d.cost), 'warn'); sfx('no'); return; }
   UI.place = { type, tx: undefined, tz: undefined };
   UI.amode = false;
+  if (TOUCH.on) { UI.mouse.x = VW / 2; UI.mouse.y = VH * 0.42; touchHint('place', 'Tap where it should stand, then tap the outline or Build here'); }
   updatePlaceFromMouse();
 }
 function updatePlaceFromMouse() {
@@ -238,11 +240,11 @@ function cmdTip(c) {
   if (!c) return '';
   const tm = G.teams[0];
   const cost = arr => `<div class="cost">${arr.map((v, i) => v ? `<span class="${tm.res[i] < v ? 'no' : ''}">${v} ${RES[i]}</span>` : '').join('')}</div>`;
-  const hk = c.hk ? ` <kbd style="font-size:12px">${c.hk}</kbd>` : '';
+  const hk = c.hk && !TOUCH.on ? ` <kbd style="font-size:12px">${c.hk}</kbd>` : '';
   if (c.kind === 'build') { const d = BT[c.id]; return `<h4>${d.name}${hk}</h4>${cost(d.cost)}<p>${d.desc}${d.needs ? ` Requires an ${BT[d.needs].name}.` : ''}</p>`; }
-  if (c.kind === 'train') { const d = UT[c.id]; return `<h4>${d.name}${hk}</h4>${cost(d.cost)}<p>${d.desc}</p><p style="margin-top:4px">${d.hp} hp · armour ${d.armor}/${d.parmor}${d.gun ? ` · range ${d.gun.range}` : d.art ? ` · range ${d.art.range}` : ''} · ${d.time}s${d.needs ? ` · needs an ${BT[d.needs].name}` : ''}. Shift-click queues five.</p>`; }
+  if (c.kind === 'train') { const d = UT[c.id]; return `<h4>${d.name}${hk}</h4>${cost(d.cost)}<p>${d.desc}</p><p style="margin-top:4px">${d.hp} hp · armour ${d.armor}/${d.parmor}${d.gun ? ` · range ${d.gun.range}` : d.art ? ` · range ${d.art.range}` : ''} · ${d.time}s${d.needs ? ` · needs an ${BT[d.needs].name}` : ''}. ${tl('Shift-click queues five.', 'Hold the button to queue five.')}</p>`; }
   if (c.kind === 'tech') { const T = TECH[c.id]; return `<h4>${T.name}${hk}</h4>${tm.techs.has(c.id) ? '<div class="cost">Researched</div>' : cost(T.cost)}<p>${T.desc}</p>`; }
-  const T = { stop: ['Stop', 'Drop the current order.'], hold: ['Hold ground', 'Stand fast and fire only at what comes into range.'], amove: ['Attack-move', 'Click a spot: march there and fight everything on the way. Hotkey A.'], cancel: ['Cancel', 'Cancel the last item in the queue and get the cost back.'], line: ['Line', 'Re-form in a wide line, three ranks deep. Right-drag on the ground to draw any front you like.'], column: ['Column', 'Re-form in a narrow column for roads and fords.'], square: ['Square', 'Re-form in a deep block.'] };
+  const T = { stop: ['Stop', 'Drop the current order.'], hold: ['Hold ground', 'Stand fast and fire only at what comes into range.'], amove: ['Attack-move', tl('Click a spot: march there and fight everything on the way. Hotkey A.', 'Tap a spot: march there and fight everything on the way.')], cancel: ['Cancel', 'Cancel the last item in the queue and get the cost back.'], line: ['Line', tl('Re-form in a wide line, three ranks deep. Right-drag on the ground to draw any front you like.', 'Re-form in a wide line, three ranks deep.')], column: ['Column', 'Re-form in a narrow column for roads and fords.'], square: ['Square', 'Re-form in a deep block.'] };
   const k = c.kind === 'form' ? c.id : c.kind;
   return `<h4>${T[k][0]}${hk}</h4><p>${T[k][1]}</p>`;
 }
@@ -262,12 +264,22 @@ function renderCmds() {
     const ic = cmdIcon(c);
     b.innerHTML = `${ic ? `<img src="${ic}" alt="">` : ''}<span class="k">${GRID_KEYS[i]}</span>`;
     b.setAttribute('aria-label', (c.id ? (BT[c.id] || UT[c.id] || TECH[c.id] || { name: c.id }).name : c.kind));
-    b.addEventListener('click', e => runCmd(c, e.shiftKey));
-    b.addEventListener('mouseenter', () => { const t = $('#tip'); t.innerHTML = cmdTip(c); t.hidden = false; UI.tipFor = c; });
-    b.addEventListener('mouseleave', () => { $('#tip').hidden = true; UI.tipFor = null; });
+    if (TOUCH.on) {
+      // tap runs it and shows what it costs, holding it queues five (or keeps placing)
+      let lp = 0, fired = false;
+      b.addEventListener('touchstart', () => { fired = false; clearTimeout(lp); lp = setTimeout(() => { fired = true; vib(12); runCmd(c, true); touchTip(c); }, 450); }, { passive: true });
+      b.addEventListener('touchmove', () => clearTimeout(lp), { passive: true });
+      b.addEventListener('touchend', () => clearTimeout(lp), { passive: true });
+      b.addEventListener('click', () => { if (fired) { fired = false; return; } runCmd(c, false); touchTip(c); });
+    } else {
+      b.addEventListener('click', e => runCmd(c, e.shiftKey));
+      b.addEventListener('mouseenter', () => { const t = $('#tip'); t.innerHTML = cmdTip(c); t.hidden = false; UI.tipFor = c; });
+      b.addEventListener('mouseleave', () => { $('#tip').hidden = true; UI.tipFor = null; });
+    }
     el.appendChild(b);
   });
   UI.cmds = cmds;
+  el.classList.toggle('empty', cmds.every(c => !c));
 }
 
 // ---------- selection panel ----------
@@ -286,6 +298,7 @@ function refreshPanel(force) {
   UI.selSig = sig;
   const name = $('#selname'), sub = $('#selsub'), hp = $('#selhp'), stats = $('#selstats'), queue = $('#queue'), group = $('#group'), por = $('#portrait');
   queue.innerHTML = ''; group.innerHTML = ''; stats.innerHTML = '';
+  $('#sel').classList.toggle('none', !sel.length && !UI.inspect);
   if (!sel.length) {
     if (UI.inspect) {
       const d = UI.inspect, nm = { gold: 'Gold mine', stone: 'Stone quarry', berry: 'Berry bushes' }[d.type];
@@ -309,7 +322,7 @@ function refreshPanel(force) {
       const arm = e.d.armor + (e.d.cls === 'inf' ? m.infArmor : 0), parm = e.d.parmor + (e.d.cls === 'inf' ? m.infArmor : 0);
       stats.innerHTML = `<span>HP <b>${Math.ceil(e.hp)}/${e.maxhp}</b></span><span>Attack <b>${atk}</b></span><span>Armour <b>${arm}/${parm}</b></span>${e.d.gun || e.d.art ? `<span>Range <b>${attackRange(e)}</b></span>` : ''}<span>Speed <b>${e.d.speed}</b></span>`;
     } else {
-      const st = !e.done ? `Under construction, ${Math.floor(e.prog * 100)}%` : e.research ? `Researching ${TECH[e.research.id].name}` : e.queue.length ? `Training ${UT[e.queue[0]].name}` : e.d.drop ? 'Takes ' + RES.filter((r, i) => e.d.drop[i]).join(', ') : e.d.pop ? `Houses ${e.d.pop}` : e.type === 'farm' ? (e.farmer ? 'Being farmed' : 'No farmer. Right-click it with a peasant') : '';
+      const st = !e.done ? `Under construction, ${Math.floor(e.prog * 100)}%` : e.research ? `Researching ${TECH[e.research.id].name}` : e.queue.length ? `Training ${UT[e.queue[0]].name}` : e.d.drop ? 'Takes ' + RES.filter((r, i) => e.d.drop[i]).join(', ') : e.d.pop ? `Houses ${e.d.pop}` : e.type === 'farm' ? (e.farmer ? 'Being farmed' : tl('No farmer. Right-click it with a peasant', 'No farmer. Tap it with a peasant selected')) : '';
       sub.textContent = (e.team === 0 ? '' : tm.name + ' · ') + st;
       stats.innerHTML = `<span>HP <b>${Math.ceil(e.hp)}/${e.maxhp}</b></span><span>Armour <b>${e.d.armor || 0}</b></span>${e.d.gun ? `<span>Range <b>${e.d.gun.range + tm.mod.range}</b></span>` : ''}`;
       if (e.team === 0) {

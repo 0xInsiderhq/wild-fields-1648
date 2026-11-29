@@ -31,7 +31,7 @@ const UT = {
   cannon: { name: 'Field Gun', cls: 'art', hp: 170, armor: 3, parmor: 6, speed: 0.85, r: 0.48, sight: 9, pop: 3, time: 40, cost: [0, 150, 50, 120], art: { dmg: 55, cd: 7.5, range: 13, min: 2.5, splash: 0.95 }, bonus: { bld: 3 }, from: 'foundry', hk: 'Q', desc: 'Long-range gun. Round shot bounces through ranks and smashes buildings.' },
 };
 const BT = {
-  townhall: { name: 'Town Hall', w: 4, h: 4, hp: 2600, armor: 3, time: 100, cost: [0, 350, 250, 150], pop: 15, sight: 11, drop: [1, 1, 1, 1], trains: ['peasant'], techs: ['tools', 'wheelbarrow'], gun: { dmg: 10, cd: 2.2, range: 7.5, acc: 0.6 }, hk: 'T', desc: 'Trains peasants and takes every resource. Its garrison fires on raiders.' },
+  townhall: { name: 'Town Hall', w: 4, h: 4, hp: 2600, armor: 3, time: 100, cost: [0, 350, 250, 150], pop: 15, sight: 13, drop: [1, 1, 1, 1], trains: ['peasant'], techs: ['tools', 'wheelbarrow'], gun: { dmg: 10, cd: 2.2, range: 7.5, acc: 0.6 }, hk: 'T', desc: 'Trains peasants and takes every resource. Its garrison fires on raiders.' },
   house: { name: 'House', w: 2, h: 2, hp: 500, armor: 1, time: 20, cost: [0, 60, 0, 0], pop: 10, sight: 4, hk: 'Q', desc: 'A whitewashed cottage. Houses 10 more people.' },
   mill: { name: 'Windmill', w: 3, h: 3, hp: 750, armor: 1, time: 30, cost: [0, 100, 0, 0], drop: [1, 0, 0, 0], sight: 5, techs: ['plough'], hk: 'W', desc: 'Takes food. Build farms around it.' },
   farm: { name: 'Farm', w: 3, h: 3, hp: 220, armor: 0, time: 12, cost: [0, 60, 0, 0], walk: true, sight: 2, hk: 'E', desc: 'A wheat field one peasant can work forever.' },

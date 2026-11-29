@@ -56,6 +56,8 @@ function startBattle() {
   UI.sel = []; UI.groups = {}; UI.place = null; UI.amode = false; UI.pings = []; UI.lastAlert = null; UI.attackT = -99; UI.inspect = null; UI.watch = false;
   const seed = (Date.now() % 1000000) | 0;
   newGame({ seed, players: 1 + OPTS.ai, diff: OPTS.diff });
+  // you know the land around your own town
+  { const s = G.starts[0]; for (let z = 0; z < N; z++) for (let x = 0; x < N; x++) if (!G.vis[z * N + x] && hyp(x + 0.5 - s.x, z + 0.5 - s.z) < 21) G.vis[z * N + x] = 1; }
   setupWorld();
   const th = G.builds.find(b => b.team === 0 && b.type === 'townhall');
   CAM.tyaw = CAM.yaw = -Math.PI / 4; CAM.tdist = CAM.dist = 26;
@@ -65,8 +67,8 @@ function startBattle() {
   $('#top').hidden = false; $('#bar').hidden = false;
   G.paused = false;
   refreshPanel(true); hud();
-  toast('Set your peasants to work. Right-click a forest, the berry bushes or a mine.');
-  setTimeout(() => toast('Select peasants and pick a building from the grid to build.'), 4500);
+  toast(tl('Set your peasants to work. Right-click a forest, the berry bushes or a mine.', 'Tap Idle to pick a peasant, then tap a forest, the berry bushes or a mine.'));
+  setTimeout(() => toast(tl('Select peasants and pick a building from the grid to build.', 'Drag to move the map, pinch to zoom, two fingers twist to turn. Hold and drag to select many.')), 4500);
   $('#game').focus();
 }
 function togglePause(on) {
@@ -114,10 +116,12 @@ function frame(ts) {
   adaptQuality(real);
   if (attract) { CAM.tyaw += real * 0.025; }
   else edgeScroll(real);
+  touchFrame(real);
   updateCamera(real);
   updateGrass();
   if (!attract) updateWear(real * G.speed);
-  if (fogDirty) { updateFogTex(); fogDirty = false; }
+  if (fogDirty) { updateFogTex(false); fogDirty = false; }
+  easeFog(real);
   syncBuildings(real, sdt);
   drawUnits(real, alpha);
   drawFx(real, alpha);
@@ -153,6 +157,7 @@ function adaptQuality(dt) {
 }
 function boot() {
   if (!window.THREE) { $('#btn-start').textContent = 'The 3D engine did not load. Check your connection and reload.'; return; }
+  if (matchMedia('(pointer: coarse)').matches) { touchMode(true); QUAL.level = 1; }
   try { const q = +localStorage.getItem('wf-quality'); if (q >= 0 && q <= 3 && localStorage.getItem('wf-quality') !== null) QUAL.level = q; } catch (_) { }
   document.querySelectorAll('#o-q button').forEach(b => b.classList.toggle('on', +b.dataset.v === QUAL.level));
   init3D();
@@ -172,6 +177,7 @@ function boot2() {
   wireHooks();
   renderIcons();
   setupInput();
+  setupTouch();
   segment('#o-ai', v => OPTS.ai = v);
   segment('#o-diff', v => OPTS.diff = v);
   segment('#o-q', v => setQuality(v));

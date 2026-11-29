@@ -1,4 +1,9 @@
+<!DOCTYPE html>
+<html lang="en">
 <meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
 <title>Wild Fields 1648</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IM+Fell+English+SC&family=Spectral:ital,wght@0,400;0,600;0,700;1,400&family=Spectral+SC:wght@600;700&display=swap">
@@ -13,10 +18,14 @@
   color-scheme: dark;
 }
 [hidden] { display: none !important; }
-html, body { height: 100%; margin: 0; overflow: hidden; background: var(--ink); color: var(--text); font-family: var(--body); -webkit-user-select: none; user-select: none; }
+html, body { height: 100%; margin: 0; overflow: hidden; overscroll-behavior: none; -webkit-touch-callout: none; -webkit-tap-highlight-color: transparent; background: var(--ink); color: var(--text); font-family: var(--body); -webkit-user-select: none; user-select: none; }
 #game, #overlay { position: fixed; inset: 0; width: 100%; height: 100%; display: block; }
-#game { background: #6d7f8f; outline: none; }
+#game { background: #6d7f8f; outline: none; touch-action: none; }
+#mini { touch-action: none; }
+button { touch-action: manipulation; }
 #overlay { pointer-events: none; z-index: 2; }
+#vig { position: fixed; inset: 0; z-index: 1; pointer-events: none; display: none; background: radial-gradient(ellipse 75% 70% at 50% 46%, rgba(0,0,0,0) 58%, rgba(14,8,3,0.34) 100%); }
+body.qlow #vig { display: block; }
 button { font-family: var(--body); color: var(--text); cursor: pointer; }
 button:focus-visible { outline: 2px solid var(--brass); outline-offset: 2px; }
 .panel { background: linear-gradient(180deg, var(--walnut-2), var(--walnut)); border: 1px solid #0a0704; box-shadow: inset 0 0 0 1px rgba(193,154,82,0.35), 0 6px 24px rgba(0,0,0,0.5); }
@@ -81,8 +90,8 @@ button:focus-visible { outline: 2px solid var(--brass); outline-offset: 2px; }
 .toast.out { opacity: 0; transform: translateY(-6px); }
 
 /* overlays */
-.screen { position: fixed; inset: 0; z-index: 20; display: grid; place-items: center; padding: 20px; overflow-y: auto; background: radial-gradient(ellipse at 50% 40%, rgba(18,13,8,0.25), rgba(18,13,8,0.86) 75%); }
-.card { width: min(560px, 100%); padding: 26px 28px; border-radius: 4px; display: grid; gap: 16px; }
+.screen { position: fixed; inset: 0; z-index: 20; display: grid; place-items: start center; touch-action: pan-y; padding: 20px; overflow-y: auto; background: radial-gradient(ellipse at 50% 40%, rgba(18,13,8,0.25), rgba(18,13,8,0.86) 75%); }
+.card { margin: auto; width: min(560px, 100%); padding: 26px 28px; border-radius: 4px; display: grid; gap: 16px; }
 .title { font-family: var(--display); font-size: clamp(54px, 9vw, 86px); line-height: 0.88; color: var(--parchment); text-shadow: 0 2px 0 #3a2312, 0 0 34px rgba(193,154,82,0.35); letter-spacing: 0.01em; }
 .title small { display: block; font-size: 0.3em; color: var(--brass); letter-spacing: 0.22em; margin-top: 10px; }
 .lede { font-size: 16px; line-height: 1.45; color: var(--parchment-2); margin: 0; max-width: 60ch; }
@@ -117,10 +126,108 @@ details summary { font-family: var(--label); color: var(--brass); cursor: pointe
   .res { min-width: 0; padding-right: 6px; }
   .res small { display: none; }
 }
-@media (prefers-reduced-motion: reduce) { .toast { transition: none; } }
+/* touch: context buttons, press ring, help */
+#tbar { position: fixed; z-index: 7; left: 50%; transform: translateX(-50%); bottom: 206px; display: flex; gap: 6px; }
+.tb { font-family: var(--label); font-size: 14px; letter-spacing: 0.04em; padding: 0 14px; height: 38px; border-radius: 19px; background: rgba(36,24,16,0.92); border: 1px solid var(--brass-dim); color: var(--parchment); box-shadow: 0 3px 12px rgba(0,0,0,0.45); }
+.tb.ok { background: linear-gradient(180deg, #3f6b35, #274a20); border-color: #8fd18a; color: #f1ffe8; }
+#tring { position: fixed; z-index: 4; width: 64px; height: 64px; margin: -32px 0 0 -32px; border-radius: 50%; border: 2px solid rgba(240,226,180,0.95); pointer-events: none; opacity: 0; transform: scale(0.3); }
+#tring.go { animation: tring 0.3s 0.08s linear forwards; }
+#tring.box { opacity: 1; transform: scale(1); border-color: #9ff5c0; box-shadow: 0 0 14px rgba(159,245,192,0.6); }
+@keyframes tring { from { opacity: 0.15; transform: scale(0.3); } to { opacity: 0.95; transform: scale(1); } }
+.touchkeys { display: none; }
+body.touch .deskkeys { display: none; }
+body.touch .touchkeys { display: grid; }
+body.touch .cmd .k { display: none; }
+body.touch #tip { pointer-events: none; }
+@media (hover: none) { .cmd:hover { border-color: var(--brass-dim); box-shadow: none; } .tbtn:hover { border-color: var(--brass-dim); } }
+
+/* phone held sideways: the field gets the screen, panels float in the corners */
+@media (max-height: 560px) {
+  #top { height: 30px; gap: 2px; padding: calc(env(safe-area-inset-top, 0px) + 2px) calc(env(safe-area-inset-right, 0px) + 8px) 2px calc(env(safe-area-inset-left, 0px) + 8px); }
+  .res { min-width: 0; gap: 4px; padding: 0 9px 0 3px; }
+  .res b { font-size: 14px; }
+  .res small { display: none; }
+  .res canvas { width: 18px; height: 18px; }
+  #clock { font-size: 13px; margin-right: 4px; }
+  .tbtn { height: 26px; font-size: 12px; padding: 0 9px; }
+  #bar { display: block; height: 0; padding: 0; border: 0; background: none; box-shadow: none; pointer-events: none; }
+  #bar > * { pointer-events: auto; }
+  #miniwrap { position: fixed; left: calc(env(safe-area-inset-left, 0px) + 8px); bottom: calc(env(safe-area-inset-bottom, 0px) + 6px); width: 122px; height: 114px; }
+  #mini { width: 106px; height: 106px; margin-top: 4px; box-shadow: 0 0 0 2px var(--brass-dim), 0 0 0 4px #0a0704, 0 4px 14px rgba(0,0,0,0.5); }
+  #compass { top: -6px; font-size: 11px; }
+  .mbtn { width: 38px; height: 38px; font-size: 11px; }
+  #btn-idle { left: -6px; bottom: -4px; } #btn-army { right: -6px; bottom: -4px; }
+  #sel { position: fixed; left: calc(env(safe-area-inset-left, 0px) + 140px); right: calc(env(safe-area-inset-right, 0px) + 270px); bottom: calc(env(safe-area-inset-bottom, 0px) + 6px); height: 74px; box-sizing: border-box; grid-template-columns: 54px minmax(0, 1fr); gap: 8px; padding: 6px 8px; overflow: hidden; }
+  #portrait { width: 54px; height: 54px; align-self: center; }
+  #selinfo { gap: 2px; }
+  #selname { font-size: 17px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  #selsub { font-size: 11px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .hpbar { height: 5px; }
+  .stats { display: none; }
+  #queue, #group { flex-wrap: nowrap; overflow: hidden; max-height: 28px; gap: 3px; margin: 0; }
+  #queue:empty, #group:empty { display: none; }
+  .qi, .gi { width: 28px; height: 28px; flex: none; }
+  .gi b { font-size: 10px; }
+  #cmds { position: fixed; right: calc(env(safe-area-inset-right, 0px) + 6px); bottom: calc(env(safe-area-inset-bottom, 0px) + 6px); width: 258px; height: 138px; box-sizing: border-box; gap: 4px; padding: 5px; }
+  #cmds.empty, #sel.none { display: none; }
+  #tip { right: calc(env(safe-area-inset-right, 0px) + 6px); bottom: 150px; width: 250px; padding: 7px 10px; font-size: 12px; }
+  #tip h4 { font-size: 16px; }
+  #tbar { bottom: calc(env(safe-area-inset-bottom, 0px) + 86px); }
+  .tb { height: 34px; font-size: 13px; }
+  #toasts { top: 36px; gap: 4px; }
+  .toast { font-size: 13px; padding: 4px 10px; }
+  #alert { top: 36px; font-size: 17px; }
+  .screen { padding: 8px; }
+  .card { padding: 14px 18px; gap: 9px; }
+  .title { font-size: 42px; }
+  .title small { margin-top: 5px; font-size: 13px; letter-spacing: 0.16em; }
+  #pause .title, #end .title { font-size: 36px !important; }
+  .lede { font-size: 13px; line-height: 1.35; }
+  .opt { grid-template-columns: 92px 1fr; gap: 8px; }
+  .opt > span { font-size: 13px; }
+  .seg button { padding: 6px; font-size: 13px; min-width: 54px; }
+  .go { font-size: 22px; padding: 8px 12px; }
+  .ghost { padding: 7px 10px; font-size: 14px; }
+  details { font-size: 13px; }
+}
+/* phone held upright: grid along the bottom, map in the corner */
+@media (max-width: 620px) and (orientation: portrait) {
+  #top { height: 32px; gap: 0; padding-left: 4px; padding-right: 4px; }
+  .res { min-width: 0; gap: 3px; padding: 0 6px 0 2px; }
+  .res b { font-size: 13px; }
+  .res small { display: none; }
+  .res canvas { width: 16px; height: 16px; }
+  #clock { display: none; }
+  .tbtn { height: 26px; font-size: 11px; padding: 0 6px; min-width: 0; }
+  #bar { display: block; height: 0; padding: 0; border: 0; background: none; box-shadow: none; pointer-events: none; }
+  #bar > * { pointer-events: auto; }
+  #miniwrap { position: fixed; left: 6px; top: calc(env(safe-area-inset-top, 0px) + 44px); width: 112px; height: 112px; }
+  #mini { width: 100px; height: 100px; }
+  .mbtn { width: 36px; height: 36px; font-size: 10px; }
+  #btn-idle { left: -4px; bottom: -6px; } #btn-army { right: -4px; bottom: -6px; }
+  #cmds { position: fixed; left: 6px; right: 6px; bottom: calc(env(safe-area-inset-bottom, 0px) + 6px); height: 150px; box-sizing: border-box; gap: 4px; padding: 5px; }
+  #sel { position: fixed; left: 6px; right: 6px; bottom: calc(env(safe-area-inset-bottom, 0px) + 162px); height: 70px; box-sizing: border-box; grid-template-columns: 52px minmax(0, 1fr); gap: 8px; padding: 6px 8px; overflow: hidden; }
+  #portrait { width: 52px; height: 52px; }
+  #selinfo { gap: 2px; }
+  #selname { font-size: 17px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  #selsub { font-size: 11px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .stats { display: none; }
+  #queue, #group { flex-wrap: nowrap; overflow: hidden; max-height: 26px; gap: 3px; margin: 0; }
+  #queue:empty, #group:empty { display: none; }
+  .qi, .gi { width: 26px; height: 26px; flex: none; }
+  #tip { left: 6px; right: 6px; width: auto; bottom: 240px; font-size: 12px; }
+  #cmds.empty, #sel.none { display: none; }
+  #tbar { bottom: calc(env(safe-area-inset-bottom, 0px) + 240px); }
+  #toasts { top: 40px; }
+  .toast { font-size: 13px; }
+  .card { padding: 16px; }
+  .opt { grid-template-columns: 1fr; gap: 4px; }
+}
+@media (prefers-reduced-motion: reduce) { .toast { transition: none; } #tring.go { animation: none; } }
 </style>
 
 <canvas id="game" tabindex="0" aria-label="Battlefield"></canvas>
+<div id="vig" aria-hidden="true"></div>
 <canvas id="overlay" aria-hidden="true"></canvas>
 
 <div id="top" hidden>
@@ -157,6 +264,8 @@ details summary { font-family: var(--label); color: var(--brass); cursor: pointe
   <div id="cmds" class="panel"></div>
 </div>
 <div id="tip" class="panel" hidden></div>
+<div id="tbar" hidden><button class="tb ok" id="tb-ok" hidden>Build here</button><button class="tb" id="tb-x" hidden>Cancel</button><button class="tb" id="tb-desel" hidden>Deselect</button></div>
+<div id="tring"></div>
 
 <div id="start" class="screen">
   <div class="card panel">
@@ -168,8 +277,17 @@ details summary { font-family: var(--label); color: var(--brass); cursor: pointe
     <button class="go" id="btn-start" disabled>Loading…</button>
     <p class="credit" style="margin:8px 0 0;font-size:12px;opacity:.6;text-align:center">Scanned rocks, plants, props and textures: Poly Haven (CC0)</p>
     <details>
-      <summary>Orders and keys</summary>
-      <div class="keys">
+      <summary>How to play</summary>
+      <div class="keys touchkeys">
+        <kbd>Tap</kbd><span>Select a man or a building. With men selected, tap the ground, a forest, a mine or the enemy to give the order.</span>
+        <kbd>Double tap</kbd><span>Select every man of that kind on screen.</span>
+        <kbd>Drag</kbd><span>Move the map. Two fingers: pinch to zoom, twist to turn.</span>
+        <kbd>Hold, then drag</kbd><span>Box-select a regiment.</span>
+        <kbd>Hold and let go</kbd><span>Order to that spot. With a building selected it sets the rally point.</span>
+        <kbd>Grid buttons</kbd><span>Tap to build, train or research. Hold a button to queue five.</span>
+        <kbd>Idle, Army</kbd><span>Next idle peasant, the whole army. Tap the round map to look there.</span>
+      </div>
+      <div class="keys deskkeys">
         <kbd>Left click / drag</kbd><span>Select, box-select. Shift adds. Double-click selects that type on screen.</span>
         <kbd>Right click</kbd><span>Move, attack, gather, build or repair, depending on what is under the cursor.</span>
         <kbd>Right drag</kbd><span>Draw the front line: the regiment forms up along it, facing away from you.</span>
@@ -245,7 +363,7 @@ const UT = {
   cannon: { name: 'Field Gun', cls: 'art', hp: 170, armor: 3, parmor: 6, speed: 0.85, r: 0.48, sight: 9, pop: 3, time: 40, cost: [0, 150, 50, 120], art: { dmg: 55, cd: 7.5, range: 13, min: 2.5, splash: 0.95 }, bonus: { bld: 3 }, from: 'foundry', hk: 'Q', desc: 'Long-range gun. Round shot bounces through ranks and smashes buildings.' },
 };
 const BT = {
-  townhall: { name: 'Town Hall', w: 4, h: 4, hp: 2600, armor: 3, time: 100, cost: [0, 350, 250, 150], pop: 15, sight: 11, drop: [1, 1, 1, 1], trains: ['peasant'], techs: ['tools', 'wheelbarrow'], gun: { dmg: 10, cd: 2.2, range: 7.5, acc: 0.6 }, hk: 'T', desc: 'Trains peasants and takes every resource. Its garrison fires on raiders.' },
+  townhall: { name: 'Town Hall', w: 4, h: 4, hp: 2600, armor: 3, time: 100, cost: [0, 350, 250, 150], pop: 15, sight: 13, drop: [1, 1, 1, 1], trains: ['peasant'], techs: ['tools', 'wheelbarrow'], gun: { dmg: 10, cd: 2.2, range: 7.5, acc: 0.6 }, hk: 'T', desc: 'Trains peasants and takes every resource. Its garrison fires on raiders.' },
   house: { name: 'House', w: 2, h: 2, hp: 500, armor: 1, time: 20, cost: [0, 60, 0, 0], pop: 10, sight: 4, hk: 'Q', desc: 'A whitewashed cottage. Houses 10 more people.' },
   mill: { name: 'Windmill', w: 3, h: 3, hp: 750, armor: 1, time: 30, cost: [0, 100, 0, 0], drop: [1, 0, 0, 0], sight: 5, techs: ['plough'], hk: 'W', desc: 'Takes food. Build farms around it.' },
   farm: { name: 'Farm', w: 3, h: 3, hp: 220, armor: 0, time: 12, cost: [0, 60, 0, 0], walk: true, sight: 2, hk: 'E', desc: 'A wheat field one peasant can work forever.' },
@@ -551,18 +669,45 @@ function genMap(seed, players) {
       }
     }
   });
-  // ---- deposits
+  // a grove right behind every town and lone trees scattered around it
+  starts.forEach(s => {
+    const away = Math.atan2(s.z - 64, s.x - 64), cx = s.x + Math.cos(away) * 15, cz = s.z + Math.sin(away) * 15;
+    for (let z = -5; z <= 5; z++) for (let x = -5; x <= 5; x++) {
+      const tx = Math.round(cx + x), tz = Math.round(cz + z);
+      if (!inMap(tx, tz) || G.terr[idx(tx, tz)] >= 3 || nearStart(tx, tz, 10)) continue;
+      if (hyp(x, z) < 3.4 + noise3(tx * 0.31, tz * 0.31) * 1.8) plantTree(tx, tz, noise2);
+    }
+    for (let j = 0; j < 14; j++) {
+      const a = rnd() * Math.PI * 2, r = rr(10.5, 17), tx = Math.round(s.x + Math.cos(a) * r), tz = Math.round(s.z + Math.sin(a) * r);
+      if (inMap(tx, tz) && G.terr[idx(tx, tz)] < 3) plantTree(tx, tz, noise2);
+    }
+  });
+  // ---- deposits: every town gets two gold mines, two quarries and two berry thickets close by
+  const near = (type, s, ang, dist, size, amt) => {
+    for (let t = 0; t < 14; t++) {
+      const a = ang + (t ? (t % 2 ? 1 : -1) * Math.ceil(t / 2) * 0.14 : 0), d = dist + (t > 6 ? 1.5 : 0);
+      if (placeDeposit(type, s.x + Math.cos(a) * d, s.z + Math.sin(a) * d, size, amt)) return true;
+    }
+    return false;
+  };
+  const thicket = (s, ang, dist, n) => {
+    const bx = s.x + Math.cos(ang) * dist, bz = s.z + Math.sin(ang) * dist;
+    for (let j = 0; j < n; j++) placeDeposit('berry', bx + (j % 4) * 1.15 - 1.7, bz + Math.floor(j / 4) * 1.25 - 0.6, 1, 180);
+  };
   starts.forEach((s, k) => {
     const away = Math.atan2(s.z - 64, s.x - 64), toward = away + Math.PI;
-    placeDeposit('gold', s.x + Math.cos(toward + 0.9) * 11, s.z + Math.sin(toward + 0.9) * 11, 2, 2500);
-    placeDeposit('stone', s.x + Math.cos(toward - 0.9) * 11, s.z + Math.sin(toward - 0.9) * 11, 2, 2000);
-    const ba = away + Math.PI * (rnd() < 0.5 ? 0.5 : -0.5), bx = s.x + Math.cos(ba) * 6.5, bz = s.z + Math.sin(ba) * 6.5;
-    for (let j = 0; j < 6; j++) placeDeposit('berry', bx + (j % 3) * 1.2 - 1.2, bz + Math.floor(j / 3) * 1.3, 1, 160);
+    near('gold', s, toward + 0.9, 11, 2, 3000);
+    near('stone', s, toward - 0.9, 11, 2, 2500);
+    near('gold', s, away + 1.45, 11, 2, 2200);
+    near('stone', s, away - 1.45, 11, 2, 2000);
+    const side = rnd() < 0.5 ? 1 : -1;
+    thicket(s, away + side * Math.PI * 0.5, 6.5, 8);
+    thicket(s, toward - side * 0.35, 8, 6);
   });
-  for (let k = 0; k < 10; k++) {
+  for (let k = 0; k < 16; k++) {
     for (let tries = 0; tries < 80; tries++) {
       const x = rr(14, 114), z = rr(14, 114);
-      if (nearStart(x, z, 28)) continue;
+      if (nearStart(x, z, 24)) continue;
       if (placeDeposit(k % 2 ? 'stone' : 'gold', x, z, 2, k % 2 ? 2400 : 3000)) break;
     }
   }
@@ -1732,7 +1877,26 @@ const CAM = { tx: 20, tz: 108, dist: 34, yaw: -Math.PI / 4, minD: 9, maxD: 78, p
 const FOGTEX = (() => { const t = new THREE.DataTexture(new Uint8Array(N * N * 4), N, N, THREE.RGBAFormat); t.magFilter = t.minFilter = THREE.LinearFilter; t.needsUpdate = true; return t; })();
 const WEAR_RES = N * 4;
 const WEARTEX = (() => { const t = new THREE.DataTexture(new Uint8Array(WEAR_RES * WEAR_RES * 4), WEAR_RES, WEAR_RES, THREE.RGBAFormat); t.magFilter = t.minFilter = THREE.LinearFilter; t.needsUpdate = true; return t; })();
-const U = { time: { value: 0 }, fog: { value: FOGTEX }, cloud: { value: null }, fogOn: { value: 1 }, wear: { value: WEARTEX } };
+const U = { time: { value: 0 }, fog: { value: FOGTEX }, cloud: { value: null }, fogOn: { value: 1 }, wear: { value: WEARTEX }, grade: { value: 0 } };
+// unexplored land reads as an old map: dim, sepia, with a soft misty edge; land seen before is greyed and dimmed
+const SHROUD_GLSL = `
+vec3 wfShroud(vec3 c, vec2 wp){
+  float fv = texture2D(uFog, wp / ${N.toFixed(1)}).r;
+  float m = texture2D(uCloud, wp * 0.06 + vec2(uTime * 0.012, -uTime * 0.008)).r;
+  float v = mix(1.0, clamp(fv + (m - 0.5) * 0.26 * (1.0 - smoothstep(0.8, 1.0, fv)), 0.0, 1.0), uFogOn);
+  float l = dot(c, vec3(0.299, 0.587, 0.114));
+  vec3 lost = vec3(l) * vec3(0.98, 0.9, 0.76) * 0.42 + vec3(0.03, 0.026, 0.02);
+  vec3 seen = mix(vec3(l), c, 0.5) * 0.62;
+  vec3 o = mix(lost, seen, smoothstep(0.1, 0.46, v));
+  return mix(o, c, smoothstep(0.52, 0.94, v));
+}
+vec3 wfGrade(vec3 c){
+  if (uGrade < 0.5) return c;
+  float l = dot(c, vec3(0.299, 0.587, 0.114));
+  c = mix(vec3(l), c, 0.95);
+  c = c * vec3(1.03, 1.0, 0.95) + vec3(0.012, 0.008, 0.0);
+  return mix(c, c * c * (3.0 - 2.0 * c), 0.2);
+}`;
 const SKY = { zenith: new THREE.Color('#5d86b8'), horizon: new THREE.Color('#d9d2bd'), haze: new THREE.Color('#c9cdc4') };
 const _ray = new THREE.Raycaster(), _v2 = new THREE.Vector2(), _v3 = new THREE.Vector3();
 
@@ -1740,7 +1904,7 @@ const _ray = new THREE.Raycaster(), _v2 = new THREE.Vector2(), _v3 = new THREE.V
 function patchMat(mat, opt = {}) {
   const prev = mat.onBeforeCompile;
   mat.onBeforeCompile = (sh, r) => {
-    sh.uniforms.uFog = U.fog; sh.uniforms.uTime = U.time; sh.uniforms.uCloud = U.cloud; sh.uniforms.uFogOn = U.fogOn; sh.uniforms.uWear = U.wear;
+    sh.uniforms.uFog = U.fog; sh.uniforms.uTime = U.time; sh.uniforms.uCloud = U.cloud; sh.uniforms.uFogOn = U.fogOn; sh.uniforms.uWear = U.wear; sh.uniforms.uGrade = U.grade;
     sh.vertexShader = 'varying vec3 vWP;\nuniform float uTime;\nuniform sampler2D uWear;\n' + sh.vertexShader.replace('#include <project_vertex>', `
       ${opt.wear ? `{ vec4 ip2 = vec4(0.0, 0.0, 0.0, 1.0);
         #ifdef USE_INSTANCING
@@ -1760,10 +1924,9 @@ function patchMat(mat, opt = {}) {
         wpp = instanceMatrix * wpp;
       #endif
       vWP = (modelMatrix * wpp).xyz;`);
-    sh.fragmentShader = 'uniform sampler2D uFog; uniform sampler2D uCloud; uniform float uTime; uniform float uFogOn; varying vec3 vWP;\n' + sh.fragmentShader.replace('#include <dithering_fragment>', `#include <dithering_fragment>
-      float fv = mix(1.0, texture2D(uFog, vec2(vWP.x / ${N.toFixed(1)}, vWP.z / ${N.toFixed(1)})).r, uFogOn);
+    sh.fragmentShader = 'uniform sampler2D uFog; uniform sampler2D uCloud; uniform float uTime; uniform float uFogOn; uniform float uGrade; varying vec3 vWP;\n' + SHROUD_GLSL + '\n' + sh.fragmentShader.replace('#include <dithering_fragment>', `#include <dithering_fragment>
       float cl = texture2D(uCloud, vWP.xz * 0.011 + vec2(uTime * 0.006, uTime * 0.0025)).r;
-      gl_FragColor.rgb *= fv * (1.0 - smoothstep(0.45, 0.85, cl) * 0.28);`);
+      gl_FragColor.rgb = wfShroud(wfGrade(gl_FragColor.rgb * (1.0 - smoothstep(0.45, 0.85, cl) * 0.28)), vWP.xz);`);
     if (prev) prev(sh, r);
   };
   mat.customProgramCacheKey = () => 'p' + (opt.wind || '') + (opt.key || '') + (opt.wear ? 'w' : '') + (prev ? 'x' : '');
@@ -1848,6 +2011,8 @@ function applyQuality() {
   if (sun.shadow.map) { sun.shadow.map.dispose(); sun.shadow.map = null; }
   scene.traverse(o => { if (o.material) { const ms = Array.isArray(o.material) ? o.material : [o.material]; ms.forEach(m => m.needsUpdate = true); } });
   setupPost();
+  U.grade.value = q < 2 ? 1 : 0;
+  document.body.classList.toggle('qlow', q < 2);
   resize();
 }
 function setupPost() {
@@ -1887,7 +2052,7 @@ function setupPost() {
 function resize() {
   const cv = renderer.domElement;
   VW = cv.clientWidth || innerWidth; VH = cv.clientHeight || innerHeight;
-  DPR = Math.min(window.devicePixelRatio || 1, QUAL.level >= 3 ? 2 : QUAL.level === 2 ? 1.5 : 1);
+  DPR = Math.min(window.devicePixelRatio || 1, QUAL.level >= 3 ? 2 : QUAL.level === 2 ? 1.5 : QUAL.level === 1 && typeof TOUCH !== 'undefined' && TOUCH.on ? 1.5 : 1);
   renderer.setPixelRatio(DPR);
   renderer.setSize(VW, VH, false);
   camera.aspect = VW / VH; camera.updateProjectionMatrix();
@@ -1932,10 +2097,30 @@ function groundAt(sx, sy) {
   return { x: o.x + d.x * t, z: o.z + d.z * t };
 }
 function project(x, y, z) { _v3.set(x, y, z).project(camera); return { x: (_v3.x + 1) / 2 * VW, y: (1 - _v3.y) / 2 * VH, z: _v3.z }; }
-function updateFogTex() {
-  const d = FOGTEX.image.data, V = G.vis;
-  for (let i = 0; i < N * N; i++) { const v = V[i] === 2 ? 255 : V[i] === 1 ? 118 : 16; d[i * 4] = v; d[i * 4 + 1] = v; d[i * 4 + 2] = v; d[i * 4 + 3] = 255; }
+// the fog texture is blurred (round, soft edges instead of stair steps) and eases towards the new state
+const FOGS = { tgt: new Float32Array(N * N), cur: new Float32Array(N * N), tmp: new Float32Array(N * N), live: false };
+function updateFogTex(snap) {
+  const V = G.vis, T = FOGS.tgt, M = FOGS.tmp;
+  for (let i = 0; i < N * N; i++) T[i] = V[i] === 2 ? 255 : V[i] === 1 ? 118 : 16;
+  for (let k = 0; k < 2; k++) {
+    for (let z = 0; z < N; z++) for (let x = 0; x < N; x++) { const i = z * N + x; M[i] = (T[i] * 2 + T[x > 0 ? i - 1 : i] + T[x < N - 1 ? i + 1 : i]) * 0.25; }
+    for (let z = 0; z < N; z++) for (let x = 0; x < N; x++) { const i = z * N + x; T[i] = (M[i] * 2 + M[z > 0 ? i - N : i] + M[z < N - 1 ? i + N : i]) * 0.25; }
+  }
+  if (snap !== false) FOGS.cur.set(T);
+  FOGS.live = true;
+  fogUpload();
+}
+function fogUpload() {
+  const d = FOGTEX.image.data, C = FOGS.cur;
+  for (let i = 0; i < N * N; i++) { const v = C[i]; d[i * 4] = v; d[i * 4 + 1] = v; d[i * 4 + 2] = v; d[i * 4 + 3] = 255; }
   FOGTEX.needsUpdate = true;
+}
+function easeFog(dt) {
+  if (!FOGS.live) return;
+  const C = FOGS.cur, T = FOGS.tgt, k = Math.min(1, dt * 5);
+  let moved = false;
+  for (let i = 0; i < N * N; i++) { const d = T[i] - C[i]; if (d > 0.6 || d < -0.6) { C[i] += d * k; moved = true; } else C[i] = T[i]; }
+  if (moved) fogUpload(); else FOGS.live = false;
 }
 
 // ================= photo-scanned assets (Poly Haven, CC0): rocks, plants, props, a cannon, PBR textures =================
@@ -2363,7 +2548,7 @@ function buildWater(root) {
   const mat = new THREE.ShaderMaterial({
     transparent: true, depthWrite: false,
     uniforms: {
-      uTime: U.time, uFog: U.fog, uCloud: U.cloud, uFogOn: U.fogOn, uH: { value: heightTex() },
+      uTime: U.time, uFog: U.fog, uCloud: U.cloud, uFogOn: U.fogOn, uGrade: U.grade, uH: { value: heightTex() },
       uSun: { value: new THREE.Vector3(0.55, 0.62, 0.38).normalize() },
       uSky: { value: new THREE.Color('#6d93c4').convertSRGBToLinear() }, uHor: { value: new THREE.Color('#cfd3c6').convertSRGBToLinear() },
       uDeep: { value: new THREE.Color('#1f3a3c').convertSRGBToLinear() }, uShallow: { value: new THREE.Color('#5d7258').convertSRGBToLinear() },
@@ -2371,7 +2556,8 @@ function buildWater(root) {
     },
     vertexShader: 'varying vec3 vWP; void main(){ vec4 w = modelMatrix * vec4(position, 1.0); vWP = w.xyz; gl_Position = projectionMatrix * viewMatrix * w; }',
     fragmentShader: `#include <common>
-      uniform float uTime; uniform sampler2D uH; uniform sampler2D uFog; uniform sampler2D uCloud; uniform float uFogOn;
+      uniform float uTime; uniform sampler2D uH; uniform sampler2D uFog; uniform sampler2D uCloud; uniform float uFogOn; uniform float uGrade;
+      ${SHROUD_GLSL}
       uniform vec3 uSun; uniform vec3 uSky; uniform vec3 uHor; uniform vec3 uDeep; uniform vec3 uShallow; uniform vec3 uFogC; uniform float uFogN; uniform float uFogF;
       varying vec3 vWP;
       float h2(vec2 p){ return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
@@ -2393,7 +2579,6 @@ function buildWater(root) {
         float foam = (1.0 - smoothstep(0.0, 0.07, depth)) * smoothstep(0.35, 0.8, vn(p * 4.0 + vec2(uTime * 0.4, 0.0)));
         col = mix(col, vec3(0.85, 0.86, 0.8), foam * 0.6);
         float a = clamp(smoothstep(0.0, 0.12, depth) * 0.8 + fres * 0.25 + foam * 0.4, 0.0, 0.94);
-        float fv = mix(1.0, texture2D(uFog, p / ${N.toFixed(1)}).r, uFogOn);
         float cl = texture2D(uCloud, p * 0.011 + vec2(uTime * 0.006, uTime * 0.0025)).r;
         col *= (1.0 - smoothstep(0.45, 0.85, cl) * 0.25);
         gl_FragColor = vec4(col, a);
@@ -2401,7 +2586,7 @@ function buildWater(root) {
         #include <encodings_fragment>
         float fd = length(cameraPosition - vWP);
         gl_FragColor.rgb = mix(gl_FragColor.rgb, uFogC, smoothstep(uFogN, uFogF, fd));
-        gl_FragColor.rgb *= fv;
+        gl_FragColor.rgb = wfShroud(wfGrade(gl_FragColor.rgb), p);
       }`,
   });
   const water = new THREE.Mesh(new THREE.PlaneGeometry(N, N, 1, 1), mat);
@@ -3101,7 +3286,7 @@ function makeBuilding(type, team, opts = {}) {
 // their baked colour, so one draw call can show a red coat with brass buttons and a black leather belt.
 const UR = { parts: {}, root: null, cap: 0 };
 const HK = 0.4;            // metres -> world units
-const HS = 1.1;            // heads slightly large so faces and hats read from the RTS camera
+const HS = 1.04;           // heads slightly large so faces and hats read from the RTS camera
 const TAU = Math.PI * 2;
 const V3 = THREE.Vector3;
 const lc = hex => new THREE.Color(hex).convertSRGBToLinear();
@@ -3150,7 +3335,7 @@ function xf(g, x = 0, y = 0, z = 0, rx = 0, ry = 0, rz = 0, sx = 1, sy = sx, sz 
   return g;
 }
 // profile [[r, y], ...] from bottom to top; faces point outward
-function lathe(prof, seg = 10, sx = 1, sz = 1, phi0 = 0, phiL = TAU) {
+function lathe(prof, seg = 12, sx = 1, sz = 1, phi0 = 0, phiL = TAU) {
   const g = new THREE.LatheGeometry(prof.map(([r, y]) => new THREE.Vector2(Math.max(0, r), y)), seg, phi0, phiL);
   if (sx !== 1 || sz !== 1) g.scale(sx, 1, sz);
   return g;
@@ -3231,7 +3416,7 @@ function partGeos() {
   };
   P.shinK = shin('#211a15'); P.shinR = shin('#8e2a1e'); P.shinB = shin('#4c3424');
   // ---- arms ----
-  P.upper = merge([paint(sph(0.07, 0, -0.012, 0, 1, 1, 1), TINT(1)), paint(lathe([[0, -0.305], [0.048, -0.3], [0.055, -0.24], [0.06, -0.12], [0.064, -0.03], [0, 0.0]], 10, 0.95), TINT(0.97))]);
+  P.upper = merge([paint(sph(0.07, 0, -0.012, 0, 1, 1, 1), TINT(1)), paint(lathe([[0, -0.305], [0.053, -0.3], [0.061, -0.24], [0.068, -0.12], [0.071, -0.03], [0, 0.0]], 12, 0.97), TINT(0.97))]);
   P.fore = merge([
     paint(lathe([[0, -0.25], [0.043, -0.245], [0.047, -0.2], [0.047, -0.1], [0.054, -0.02], [0, 0.012]], 10, 0.95), TINT(0.96)),
     paint(lathe([[0.049, -0.258], [0.055, -0.25], [0.056, -0.2], [0.05, -0.19]], 10), TINT(0.72)),
@@ -3492,13 +3677,30 @@ function tintMat(m) {
   m.userData.tinted = true;
   const prev = m.onBeforeCompile;
   m.onBeforeCompile = (sh, r) => {
-    sh.vertexShader = 'attribute float tint;\n' + sh.vertexShader.replace('#include <color_vertex>', `
+    sh.vertexShader = 'attribute float tint;\nvarying vec3 vLP;\nvarying float vUp;\nvarying float vCloth;\n' + sh.vertexShader.replace('#include <color_vertex>', `
       #ifdef USE_COLOR
         vColor = color;
       #endif
       #ifdef USE_INSTANCING_COLOR
         vColor.xyz *= mix(vec3(1.0), instanceColor.xyz, tint);
+      #endif
+      vLP = position; vCloth = tint; vUp = normal.y;
+      #ifdef USE_INSTANCING
+        vUp = normalize(mat3(instanceMatrix) * normal).y;
       #endif`);
+    // cloth that reads as cloth: soft shadow on everything facing down, uneven dye and wear, a light sheen at grazing angles
+    sh.fragmentShader = `varying vec3 vLP; varying float vUp; varying float vCloth;
+      float wfH(vec3 p){ p = fract(p * 0.3183099 + 0.1); p *= 17.0; return fract(p.x * p.y * p.z * (p.x + p.y + p.z)); }
+      float wfN(vec3 x){ vec3 i = floor(x), f = fract(x); f = f * f * (3.0 - 2.0 * f);
+        return mix(mix(mix(wfH(i), wfH(i + vec3(1,0,0)), f.x), mix(wfH(i + vec3(0,1,0)), wfH(i + vec3(1,1,0)), f.x), f.y),
+                   mix(mix(wfH(i + vec3(0,0,1)), wfH(i + vec3(1,0,1)), f.x), mix(wfH(i + vec3(0,1,1)), wfH(i + vec3(1,1,1)), f.x), f.y), f.z); }
+      ` + sh.fragmentShader.replace('#include <color_fragment>', `#include <color_fragment>
+      { float n1 = wfN(vLP * 13.0), n2 = wfN(vLP * 41.0 + 7.0);
+        float wear = mix(1.0, 0.9 + 0.16 * n1 + 0.05 * n2, 0.55 + 0.45 * vCloth);
+        float under = mix(0.6, 1.0, smoothstep(-0.75, 0.45, vUp));
+        diffuseColor.rgb *= wear * under; }`).replace('#include <emissivemap_fragment>', `#include <emissivemap_fragment>
+      { float fr = pow(1.0 - clamp(dot(normalize(vNormal), normalize(vViewPosition)), 0.0, 1.0), 3.0);
+        totalEmissiveRadiance += diffuseColor.rgb * fr * 0.2; }`);
     if (prev) prev(sh, r);
   };
   return m;
@@ -4742,7 +4944,7 @@ function makePS(max, tex, blending, order) {
       void main(){ vC = color; vR = rot; vW = position; vec4 mv = modelViewMatrix * vec4(position, 1.0); gl_PointSize = min(size * uScale / max(0.5, -mv.z), 512.0); gl_Position = projectionMatrix * mv; }`,
     fragmentShader: `uniform sampler2D map; uniform sampler2D uFog; uniform float uFogOn; varying vec4 vC; varying float vR; varying vec3 vW;
       void main(){ vec2 p = gl_PointCoord - 0.5; float c = cos(vR), s = sin(vR); p = vec2(c * p.x - s * p.y, s * p.x + c * p.y) + 0.5;
-        vec4 t = texture2D(map, p); float fv = mix(1.0, texture2D(uFog, vW.xz / ${N.toFixed(1)}).r, uFogOn);
+        vec4 t = texture2D(map, p); float fv = mix(1.0, mix(0.3, 1.0, smoothstep(0.06, 0.9, texture2D(uFog, vW.xz / ${N.toFixed(1)}).r)), uFogOn);
         gl_FragColor = vec4(vC.rgb * t.rgb * fv, t.a * vC.a); }`,
     transparent: true, depthWrite: false, blending,
   });
@@ -5001,7 +5203,7 @@ function drawMinimap() {
   for (const u of G.units) { if (u.team !== 0 && !visibleAt(u.x, u.z)) continue; w.fillStyle = u.team === 0 ? '#ffd8d0' : TEAM_COLORS[u.team]; w.fillRect(u.x * 2 - 1, u.z * 2 - 1, 2.5, 2.5); }
   // fog
   const img = w.getImageData(0, 0, N * 2, N * 2), D = img.data;
-  for (let y = 0; y < N * 2; y++) for (let x = 0; x < N * 2; x++) { const v = G.vis[(y >> 1) * N + (x >> 1)]; if (v === 2) continue; const k = (y * N * 2 + x) * 4, f = v === 1 ? 0.5 : 0.08; D[k] *= f; D[k + 1] *= f; D[k + 2] *= f; }
+  for (let y = 0; y < N * 2; y++) for (let x = 0; x < N * 2; x++) { const v = G.vis[(y >> 1) * N + (x >> 1)]; if (v === 2) continue; const k = (y * N * 2 + x) * 4; if (v === 1) { D[k] *= 0.55; D[k + 1] *= 0.55; D[k + 2] *= 0.55; } else { const l = (D[k] * 0.3 + D[k + 1] * 0.59 + D[k + 2] * 0.11) * 0.36; D[k] = l * 0.98 + 8; D[k + 1] = l * 0.9 + 7; D[k + 2] = l * 0.76 + 5; } }
   w.putImageData(img, 0, 0);
   for (const p of UI.pings) { const a = 1 - (G.t - p.t) / 3; if (a <= 0) continue; w.strokeStyle = `rgba(255,80,60,${a})`; w.lineWidth = 2; w.beginPath(); w.arc(p.x * 2, p.z * 2, 6 + (1 - a) * 14, 0, 7); w.stroke(); }
   // draw rotated so screen-up matches the camera
@@ -5172,7 +5374,7 @@ function pickAt(sx, sy) {
     if (Math.abs(u.x - CAM.tx) > CAM.dist * 1.6 + 10 || Math.abs(u.z - CAM.tz) > CAM.dist * 1.6 + 10) continue;
     const h = u.d.cls === 'cav' ? 0.5 : 0.3;
     const s = project(u.x, Math.max(heightAt(u.x, u.z), 0) + h, u.z);
-    const d = hyp(s.x - sx, s.y - sy), rad = Math.max(10, u.d.r * ppt * 1.3 + 4);
+    const d = hyp(s.x - sx, s.y - sy), rad = Math.max(TOUCH.on ? 22 : 10, u.d.r * ppt * 1.3 + (TOUCH.on ? 10 : 4));
     if (d < rad && d < bd) { bd = d; best = u; }
   }
   if (best) return best;
@@ -5187,11 +5389,12 @@ function resourceAt(g) {
   if (!g || !inMap(g.tx, g.tz)) return null;
   // be generous: look at the tile and its neighbours for a tree or deposit
   let best = null, bd = 1e9;
-  for (let z = -1; z <= 1; z++) for (let x = -1; x <= 1; x++) {
+  const R = TOUCH.on ? 2 : 1, lim = TOUCH.on ? 2.1 : 1.1; // a fingertip is wider than a cursor
+  for (let z = -R; z <= R; z++) for (let x = -R; x <= R; x++) {
     const tx = g.tx + x, tz = g.tz + z; if (!inMap(tx, tz)) continue;
     const i = idx(tx, tz);
     if (G.vis[i] === 0) continue;
-    if (G.tree[i] || G.dep[i]) { const d = hyp(tx + 0.5 - g.x, tz + 0.5 - g.z); if (d < bd && d < 1.1) { bd = d; best = jobFromTile(0, tx, tz); } }
+    if (G.tree[i] || G.dep[i]) { const d = hyp(tx + 0.5 - g.x, tz + 0.5 - g.z); if (d < bd && d < lim) { bd = d; best = jobFromTile(0, tx, tz); } }
   }
   return best;
 }
@@ -5283,7 +5486,7 @@ function clickSelect(sx, sy, shift, dbl) {
   sfx('select');
   if (hit.team === 0) voice('select', hit);
 }
-function onScreen(u) { const s = project(u.x, heightAt(u.x, u.z) + 0.3, u.z); return s.z < 1 && s.x >= 0 && s.x <= VW && s.y >= 40 && s.y <= VH - 200; }
+function onScreen(u) { const s = project(u.x, heightAt(u.x, u.z) + 0.3, u.z); return s.z < 1 && s.x >= 0 && s.x <= VW && s.y >= 40 && s.y <= VH - (TOUCH.on ? 80 : 200); }
 
 // ---------- building placement ----------
 function startPlace(type) {
@@ -5292,6 +5495,7 @@ function startPlace(type) {
   if (!canAfford(0, d.cost)) { toast(needText(0, d.cost), 'warn'); sfx('no'); return; }
   UI.place = { type, tx: undefined, tz: undefined };
   UI.amode = false;
+  if (TOUCH.on) { UI.mouse.x = VW / 2; UI.mouse.y = VH * 0.42; touchHint('place', 'Tap where it should stand, then tap the outline or Build here'); }
   updatePlaceFromMouse();
 }
 function updatePlaceFromMouse() {
@@ -5384,11 +5588,11 @@ function cmdTip(c) {
   if (!c) return '';
   const tm = G.teams[0];
   const cost = arr => `<div class="cost">${arr.map((v, i) => v ? `<span class="${tm.res[i] < v ? 'no' : ''}">${v} ${RES[i]}</span>` : '').join('')}</div>`;
-  const hk = c.hk ? ` <kbd style="font-size:12px">${c.hk}</kbd>` : '';
+  const hk = c.hk && !TOUCH.on ? ` <kbd style="font-size:12px">${c.hk}</kbd>` : '';
   if (c.kind === 'build') { const d = BT[c.id]; return `<h4>${d.name}${hk}</h4>${cost(d.cost)}<p>${d.desc}${d.needs ? ` Requires an ${BT[d.needs].name}.` : ''}</p>`; }
-  if (c.kind === 'train') { const d = UT[c.id]; return `<h4>${d.name}${hk}</h4>${cost(d.cost)}<p>${d.desc}</p><p style="margin-top:4px">${d.hp} hp · armour ${d.armor}/${d.parmor}${d.gun ? ` · range ${d.gun.range}` : d.art ? ` · range ${d.art.range}` : ''} · ${d.time}s${d.needs ? ` · needs an ${BT[d.needs].name}` : ''}. Shift-click queues five.</p>`; }
+  if (c.kind === 'train') { const d = UT[c.id]; return `<h4>${d.name}${hk}</h4>${cost(d.cost)}<p>${d.desc}</p><p style="margin-top:4px">${d.hp} hp · armour ${d.armor}/${d.parmor}${d.gun ? ` · range ${d.gun.range}` : d.art ? ` · range ${d.art.range}` : ''} · ${d.time}s${d.needs ? ` · needs an ${BT[d.needs].name}` : ''}. ${tl('Shift-click queues five.', 'Hold the button to queue five.')}</p>`; }
   if (c.kind === 'tech') { const T = TECH[c.id]; return `<h4>${T.name}${hk}</h4>${tm.techs.has(c.id) ? '<div class="cost">Researched</div>' : cost(T.cost)}<p>${T.desc}</p>`; }
-  const T = { stop: ['Stop', 'Drop the current order.'], hold: ['Hold ground', 'Stand fast and fire only at what comes into range.'], amove: ['Attack-move', 'Click a spot: march there and fight everything on the way. Hotkey A.'], cancel: ['Cancel', 'Cancel the last item in the queue and get the cost back.'], line: ['Line', 'Re-form in a wide line, three ranks deep. Right-drag on the ground to draw any front you like.'], column: ['Column', 'Re-form in a narrow column for roads and fords.'], square: ['Square', 'Re-form in a deep block.'] };
+  const T = { stop: ['Stop', 'Drop the current order.'], hold: ['Hold ground', 'Stand fast and fire only at what comes into range.'], amove: ['Attack-move', tl('Click a spot: march there and fight everything on the way. Hotkey A.', 'Tap a spot: march there and fight everything on the way.')], cancel: ['Cancel', 'Cancel the last item in the queue and get the cost back.'], line: ['Line', tl('Re-form in a wide line, three ranks deep. Right-drag on the ground to draw any front you like.', 'Re-form in a wide line, three ranks deep.')], column: ['Column', 'Re-form in a narrow column for roads and fords.'], square: ['Square', 'Re-form in a deep block.'] };
   const k = c.kind === 'form' ? c.id : c.kind;
   return `<h4>${T[k][0]}${hk}</h4><p>${T[k][1]}</p>`;
 }
@@ -5408,12 +5612,22 @@ function renderCmds() {
     const ic = cmdIcon(c);
     b.innerHTML = `${ic ? `<img src="${ic}" alt="">` : ''}<span class="k">${GRID_KEYS[i]}</span>`;
     b.setAttribute('aria-label', (c.id ? (BT[c.id] || UT[c.id] || TECH[c.id] || { name: c.id }).name : c.kind));
-    b.addEventListener('click', e => runCmd(c, e.shiftKey));
-    b.addEventListener('mouseenter', () => { const t = $('#tip'); t.innerHTML = cmdTip(c); t.hidden = false; UI.tipFor = c; });
-    b.addEventListener('mouseleave', () => { $('#tip').hidden = true; UI.tipFor = null; });
+    if (TOUCH.on) {
+      // tap runs it and shows what it costs, holding it queues five (or keeps placing)
+      let lp = 0, fired = false;
+      b.addEventListener('touchstart', () => { fired = false; clearTimeout(lp); lp = setTimeout(() => { fired = true; vib(12); runCmd(c, true); touchTip(c); }, 450); }, { passive: true });
+      b.addEventListener('touchmove', () => clearTimeout(lp), { passive: true });
+      b.addEventListener('touchend', () => clearTimeout(lp), { passive: true });
+      b.addEventListener('click', () => { if (fired) { fired = false; return; } runCmd(c, false); touchTip(c); });
+    } else {
+      b.addEventListener('click', e => runCmd(c, e.shiftKey));
+      b.addEventListener('mouseenter', () => { const t = $('#tip'); t.innerHTML = cmdTip(c); t.hidden = false; UI.tipFor = c; });
+      b.addEventListener('mouseleave', () => { $('#tip').hidden = true; UI.tipFor = null; });
+    }
     el.appendChild(b);
   });
   UI.cmds = cmds;
+  el.classList.toggle('empty', cmds.every(c => !c));
 }
 
 // ---------- selection panel ----------
@@ -5432,6 +5646,7 @@ function refreshPanel(force) {
   UI.selSig = sig;
   const name = $('#selname'), sub = $('#selsub'), hp = $('#selhp'), stats = $('#selstats'), queue = $('#queue'), group = $('#group'), por = $('#portrait');
   queue.innerHTML = ''; group.innerHTML = ''; stats.innerHTML = '';
+  $('#sel').classList.toggle('none', !sel.length && !UI.inspect);
   if (!sel.length) {
     if (UI.inspect) {
       const d = UI.inspect, nm = { gold: 'Gold mine', stone: 'Stone quarry', berry: 'Berry bushes' }[d.type];
@@ -5455,7 +5670,7 @@ function refreshPanel(force) {
       const arm = e.d.armor + (e.d.cls === 'inf' ? m.infArmor : 0), parm = e.d.parmor + (e.d.cls === 'inf' ? m.infArmor : 0);
       stats.innerHTML = `<span>HP <b>${Math.ceil(e.hp)}/${e.maxhp}</b></span><span>Attack <b>${atk}</b></span><span>Armour <b>${arm}/${parm}</b></span>${e.d.gun || e.d.art ? `<span>Range <b>${attackRange(e)}</b></span>` : ''}<span>Speed <b>${e.d.speed}</b></span>`;
     } else {
-      const st = !e.done ? `Under construction, ${Math.floor(e.prog * 100)}%` : e.research ? `Researching ${TECH[e.research.id].name}` : e.queue.length ? `Training ${UT[e.queue[0]].name}` : e.d.drop ? 'Takes ' + RES.filter((r, i) => e.d.drop[i]).join(', ') : e.d.pop ? `Houses ${e.d.pop}` : e.type === 'farm' ? (e.farmer ? 'Being farmed' : 'No farmer. Right-click it with a peasant') : '';
+      const st = !e.done ? `Under construction, ${Math.floor(e.prog * 100)}%` : e.research ? `Researching ${TECH[e.research.id].name}` : e.queue.length ? `Training ${UT[e.queue[0]].name}` : e.d.drop ? 'Takes ' + RES.filter((r, i) => e.d.drop[i]).join(', ') : e.d.pop ? `Houses ${e.d.pop}` : e.type === 'farm' ? (e.farmer ? 'Being farmed' : tl('No farmer. Right-click it with a peasant', 'No farmer. Tap it with a peasant selected')) : '';
       sub.textContent = (e.team === 0 ? '' : tm.name + ' · ') + st;
       stats.innerHTML = `<span>HP <b>${Math.ceil(e.hp)}/${e.maxhp}</b></span><span>Armour <b>${e.d.armor || 0}</b></span>${e.d.gun ? `<span>Range <b>${e.d.gun.range + tm.mod.range}</b></span>` : ''}`;
       if (e.team === 0) {
@@ -5617,6 +5832,203 @@ function edgeScroll(dt) {
   CAM.tx += (rx * dx - fx * dz) * sp; CAM.tz += (rz * dx - fz * dz) * sp;
   clampCam();
   if (UI.place) updatePlaceFromMouse();
+}
+
+// ================= phones and tablets: touch controls =================
+// Tap: select, or give the selected men an order. Drag: move the map. Hold, then drag: box-select.
+// Hold and let go: order (rally point for a building). Two fingers: pinch to zoom, twist to turn, drag to move.
+const TOUCH = { on: false, pts: new Map(), mode: null, sx: 0, sy: 0, lx: 0, ly: 0, holdT: 0, pinch: null, lastTap: { t: 0, x: -99, y: -99 }, vel: { x: 0, z: 0 }, lastMove: 0, tipT: 0, barSig: '', hinted: {} };
+const tl = (desk, touch) => TOUCH.on ? touch : desk;
+
+function touchMode(on) {
+  if (TOUCH.on === on) return;
+  TOUCH.on = on;
+  document.body.classList.toggle('touch', on);
+  UI.cmdSig = '';
+  if (typeof refreshPanel === 'function' && G.teams && G.teams.length) refreshPanel(true);
+}
+function vib(ms) { try { if (navigator.vibrate) navigator.vibrate(ms); } catch (_) { } }
+function tring(x, y, cls) {
+  const r = $('#tring'); if (!r) return;
+  if (!cls) { r.className = ''; return; }
+  r.style.left = x + 'px'; r.style.top = y + 'px';
+  r.className = ''; void r.offsetWidth; r.className = cls;
+}
+// move the camera so the ground under (ax, ay) ends up under (bx, by)
+function dragGround(ax, ay, bx, by) {
+  const a = groundAt(ax, ay), b = groundAt(bx, by);
+  if (!a || !b) return null;
+  let dx = a.x - b.x, dz = a.z - b.z;
+  const cap = CAM.dist * 0.6, m = hyp(dx, dz);
+  if (m > cap) { dx *= cap / m; dz *= cap / m; }
+  CAM.tx += dx; CAM.tz += dz; clampCam();
+  return { x: dx, z: dz };
+}
+function touchPts() { return [...TOUCH.pts.values()]; }
+function pinchState() {
+  const [p, q] = touchPts();
+  return { d: Math.max(20, hyp(q.x - p.x, q.y - p.y)), a: Math.atan2(q.y - p.y, q.x - p.x), mx: (p.x + q.x) / 2, my: (p.y + q.y) / 2 };
+}
+function touchBlocked() { return G.over && !UI.watch; }
+
+function touchTap(x, y) {
+  UI.mouse.x = x; UI.mouse.y = y;
+  if (UI.place) {
+    // tap on the outline builds it, a tap anywhere else moves the outline there
+    const p = UI.place, d = BT[p.type], g = groundAt(x, y);
+    const onIt = g && p.tx !== undefined && g.x >= p.tx - 0.6 && g.x <= p.tx + d.w + 0.6 && g.z >= p.tz - 0.6 && g.z <= p.tz + d.h + 0.6;
+    if (onIt) { confirmPlace(false); return; }
+    UI.mouse.x = x; UI.mouse.y = y; updatePlaceFromMouse(); sfx('click');
+    return;
+  }
+  if (UI.amode) { attackMoveTo(x, y); UI.amode = false; UI.cmdSig = ''; refreshPanel(true); return; }
+  const now = performance.now();
+  const dbl = now - TOUCH.lastTap.t < 340 && hyp(x - TOUCH.lastTap.x, y - TOUCH.lastTap.y) < 28;
+  TOUCH.lastTap = { t: dbl ? 0 : now, x, y };
+  const hit = pickAt(x, y);
+  const units = mine();
+  if (dbl && hit && hit.kind === 'u' && hit.team === 0) { clickSelect(x, y, false, true); return; }
+  if (units.length) {
+    const workers = units.every(u => u.d.cls === 'worker');
+    if (hit && hit.kind === 'u' && hit.team === 0) {
+      if (units.includes(hit)) smartCommand(x, y, false); // tapping inside the selected regiment moves it there
+      else clickSelect(x, y, false, false);
+      return;
+    }
+    if (hit && hit.kind === 'b' && hit.team === 0) {
+      const job = !hit.done || hit.hp < hit.maxhp || (hit.type === 'farm' && !hit.farmer);
+      if (workers && job) smartCommand(x, y, false); else clickSelect(x, y, false, false);
+      return;
+    }
+    smartCommand(x, y, false);
+    return;
+  }
+  clickSelect(x, y, false, dbl);
+}
+function touchHold(x, y) {
+  // held still and let go: the "right click"
+  UI.mouse.x = x; UI.mouse.y = y;
+  const bsel = UI.sel.length === 1 && UI.sel[0].kind === 'b' && UI.sel[0].team === 0;
+  if (mine().length || bsel) smartCommand(x, y, false);
+  else clickSelect(x, y, false, false);
+}
+
+function setupTouch() {
+  const cv = $('#game');
+  const opt = { passive: false };
+  cv.addEventListener('touchstart', e => {
+    e.preventDefault();
+    touchMode(true); ensureAudio();
+    for (const t of e.changedTouches) TOUCH.pts.set(t.identifier, { x: t.clientX, y: t.clientY });
+    if (touchBlocked()) return;
+    TOUCH.vel.x = TOUCH.vel.z = 0;
+    clearTimeout(TOUCH.holdT);
+    if (TOUCH.pts.size === 1) {
+      const t = e.changedTouches[0];
+      TOUCH.mode = 'pending'; TOUCH.sx = TOUCH.lx = t.clientX; TOUCH.sy = TOUCH.ly = t.clientY;
+      tring(t.clientX, t.clientY, 'go');
+      TOUCH.holdT = setTimeout(() => {
+        if (TOUCH.mode !== 'pending') return;
+        TOUCH.mode = 'box';
+        UI.box = { x0: TOUCH.sx, y0: TOUCH.sy, x1: TOUCH.sx, y1: TOUCH.sy, active: false, shift: false };
+        tring(TOUCH.sx, TOUCH.sy, 'box'); vib(12);
+      }, 380);
+    } else if (TOUCH.pts.size === 2) {
+      UI.box = null; tring(0, 0, '');
+      const s = pinchState();
+      TOUCH.mode = 'pinch';
+      TOUCH.pinch = { d0: s.d, a0: s.a, dist0: CAM.tdist, yaw0: CAM.tyaw, mx: s.mx, my: s.my, twist: false };
+    }
+  }, opt);
+  cv.addEventListener('touchmove', e => {
+    e.preventDefault();
+    for (const t of e.changedTouches) if (TOUCH.pts.has(t.identifier)) TOUCH.pts.set(t.identifier, { x: t.clientX, y: t.clientY });
+    if (touchBlocked() || !TOUCH.mode) return;
+    const p = touchPts()[0]; if (!p) return;
+    if (TOUCH.mode === 'pending' && hyp(p.x - TOUCH.sx, p.y - TOUCH.sy) > 10) { TOUCH.mode = 'pan'; clearTimeout(TOUCH.holdT); tring(0, 0, ''); }
+    if (TOUCH.mode === 'pan') {
+      const d = dragGround(TOUCH.lx, TOUCH.ly, p.x, p.y);
+      const now = performance.now(), dt = Math.max(8, now - TOUCH.lastMove) / 1000;
+      if (d) { TOUCH.vel.x = TOUCH.vel.x * 0.4 + d.x / dt * 0.6; TOUCH.vel.z = TOUCH.vel.z * 0.4 + d.z / dt * 0.6; }
+      TOUCH.lastMove = now; TOUCH.lx = p.x; TOUCH.ly = p.y;
+    } else if (TOUCH.mode === 'box') {
+      UI.box.x1 = p.x; UI.box.y1 = p.y;
+      if (hyp(UI.box.x1 - UI.box.x0, UI.box.y1 - UI.box.y0) > 8) { UI.box.active = true; tring(0, 0, ''); }
+    } else if (TOUCH.mode === 'pinch' && TOUCH.pts.size >= 2) {
+      const s = pinchState(), P = TOUCH.pinch;
+      CAM.tdist = clamp(P.dist0 * P.d0 / s.d, CAM.minD, CAM.maxD);
+      let da = s.a - P.a0; while (da > Math.PI) da -= Math.PI * 2; while (da < -Math.PI) da += Math.PI * 2;
+      if (!P.twist && Math.abs(da) > 0.14) { P.twist = true; P.a0 = s.a; P.yaw0 = CAM.tyaw; da = 0; }
+      if (P.twist) CAM.tyaw = P.yaw0 + da;
+      dragGround(P.mx, P.my, s.mx, s.my);
+      P.mx = s.mx; P.my = s.my;
+    }
+  }, opt);
+  const end = (e, cancel) => {
+    e.preventDefault();
+    const was = TOUCH.mode;
+    for (const t of e.changedTouches) TOUCH.pts.delete(t.identifier);
+    clearTimeout(TOUCH.holdT); tring(0, 0, '');
+    if (touchBlocked()) { TOUCH.mode = null; UI.box = null; return; }
+    const t = e.changedTouches[0];
+    if (TOUCH.pts.size === 0) {
+      TOUCH.mode = null;
+      if (cancel) { UI.box = null; return; }
+      if (was === 'pending') touchTap(t.clientX, t.clientY);
+      else if (was === 'box') {
+        const b = UI.box; UI.box = null;
+        if (b && b.active) boxSelect(b, false); else touchHold(TOUCH.sx, TOUCH.sy);
+      } else if (was === 'pan') {
+        if (performance.now() - TOUCH.lastMove > 90) TOUCH.vel.x = TOUCH.vel.z = 0; // finger stopped before lifting
+      } else TOUCH.vel.x = TOUCH.vel.z = 0;
+    } else if (TOUCH.pts.size === 1) {
+      // one finger left after a pinch: keep moving the map with it
+      const p = touchPts()[0];
+      TOUCH.mode = 'pan'; TOUCH.lx = p.x; TOUCH.ly = p.y; TOUCH.lastMove = performance.now(); TOUCH.vel.x = TOUCH.vel.z = 0;
+    }
+  };
+  cv.addEventListener('touchend', e => end(e, false), opt);
+  cv.addEventListener('touchcancel', e => end(e, true), opt);
+
+  // minimap: touch or slide a finger to look there
+  const mini = $('#mini');
+  const look = t => { const r = mini.getBoundingClientRect(); const p = miniToWorld((t.clientX - r.left) / r.width * mini.width, (t.clientY - r.top) / r.height * mini.height); centerOn(p.x, p.z); };
+  mini.addEventListener('touchstart', e => { e.preventDefault(); touchMode(true); ensureAudio(); look(e.changedTouches[0]); TOUCH.vel.x = TOUCH.vel.z = 0; }, opt);
+  mini.addEventListener('touchmove', e => { e.preventDefault(); look(e.touches[0]); }, opt);
+
+  $('#tb-ok').addEventListener('click', () => { if (UI.place) { updatePlaceFromMouse(); confirmPlace(false); } });
+  $('#tb-x').addEventListener('click', () => { UI.place = null; UI.amode = false; UI.cmdSig = ''; refreshPanel(true); sfx('click'); });
+  $('#tb-desel').addEventListener('click', () => { setSel([]); UI.inspect = null; refreshPanel(true); sfx('click'); });
+  document.addEventListener('touchstart', () => touchMode(true), { passive: true, capture: true });
+  document.addEventListener('gesturestart', e => e.preventDefault());
+}
+function touchTip(c) {
+  const t = $('#tip'); t.innerHTML = cmdTip(c); t.hidden = false; UI.tipFor = c; TOUCH.tipT = performance.now();
+}
+function touchFrame(dt) {
+  if (!TOUCH.on || attract) return;
+  // the map glides on a little after a flick
+  if (!TOUCH.mode && (TOUCH.vel.x || TOUCH.vel.z)) {
+    CAM.tx += TOUCH.vel.x * dt; CAM.tz += TOUCH.vel.z * dt; clampCam();
+    const k = Math.exp(-dt * 5.5); TOUCH.vel.x *= k; TOUCH.vel.z *= k;
+    if (hyp(TOUCH.vel.x, TOUCH.vel.z) < 0.4) TOUCH.vel.x = TOUCH.vel.z = 0;
+  }
+  if (UI.place) updatePlaceFromMouse();
+  if (TOUCH.tipT && performance.now() - TOUCH.tipT > 2800) { $('#tip').hidden = true; UI.tipFor = null; TOUCH.tipT = 0; }
+  const sig = (UI.place ? 'p' : '') + (UI.amode ? 'a' : '') + (UI.sel.length || UI.inspect ? 's' : '') + ($('#bar').hidden ? 'h' : '');
+  if (sig !== TOUCH.barSig) {
+    TOUCH.barSig = sig;
+    const hid = $('#bar').hidden;
+    $('#tbar').hidden = hid || !(UI.place || UI.amode || UI.sel.length || UI.inspect);
+    $('#tb-ok').hidden = !UI.place;
+    $('#tb-x').hidden = !(UI.place || UI.amode);
+    $('#tb-desel').hidden = !!(UI.place || UI.amode) || !(UI.sel.length || UI.inspect);
+    $('#tb-x').textContent = UI.amode ? 'Cancel attack' : 'Cancel';
+  }
+}
+function touchHint(key, msg) {
+  if (!TOUCH.on || TOUCH.hinted[key]) return;
+  TOUCH.hinted[key] = true; toast(msg);
 }
 
 // ================= procedural sound and music =================
@@ -5823,6 +6235,8 @@ function startBattle() {
   UI.sel = []; UI.groups = {}; UI.place = null; UI.amode = false; UI.pings = []; UI.lastAlert = null; UI.attackT = -99; UI.inspect = null; UI.watch = false;
   const seed = (Date.now() % 1000000) | 0;
   newGame({ seed, players: 1 + OPTS.ai, diff: OPTS.diff });
+  // you know the land around your own town
+  { const s = G.starts[0]; for (let z = 0; z < N; z++) for (let x = 0; x < N; x++) if (!G.vis[z * N + x] && hyp(x + 0.5 - s.x, z + 0.5 - s.z) < 21) G.vis[z * N + x] = 1; }
   setupWorld();
   const th = G.builds.find(b => b.team === 0 && b.type === 'townhall');
   CAM.tyaw = CAM.yaw = -Math.PI / 4; CAM.tdist = CAM.dist = 26;
@@ -5832,8 +6246,8 @@ function startBattle() {
   $('#top').hidden = false; $('#bar').hidden = false;
   G.paused = false;
   refreshPanel(true); hud();
-  toast('Set your peasants to work. Right-click a forest, the berry bushes or a mine.');
-  setTimeout(() => toast('Select peasants and pick a building from the grid to build.'), 4500);
+  toast(tl('Set your peasants to work. Right-click a forest, the berry bushes or a mine.', 'Tap Idle to pick a peasant, then tap a forest, the berry bushes or a mine.'));
+  setTimeout(() => toast(tl('Select peasants and pick a building from the grid to build.', 'Drag to move the map, pinch to zoom, two fingers twist to turn. Hold and drag to select many.')), 4500);
   $('#game').focus();
 }
 function togglePause(on) {
@@ -5881,10 +6295,12 @@ function frame(ts) {
   adaptQuality(real);
   if (attract) { CAM.tyaw += real * 0.025; }
   else edgeScroll(real);
+  touchFrame(real);
   updateCamera(real);
   updateGrass();
   if (!attract) updateWear(real * G.speed);
-  if (fogDirty) { updateFogTex(); fogDirty = false; }
+  if (fogDirty) { updateFogTex(false); fogDirty = false; }
+  easeFog(real);
   syncBuildings(real, sdt);
   drawUnits(real, alpha);
   drawFx(real, alpha);
@@ -5920,6 +6336,7 @@ function adaptQuality(dt) {
 }
 function boot() {
   if (!window.THREE) { $('#btn-start').textContent = 'The 3D engine did not load. Check your connection and reload.'; return; }
+  if (matchMedia('(pointer: coarse)').matches) { touchMode(true); QUAL.level = 1; }
   try { const q = +localStorage.getItem('wf-quality'); if (q >= 0 && q <= 3 && localStorage.getItem('wf-quality') !== null) QUAL.level = q; } catch (_) { }
   document.querySelectorAll('#o-q button').forEach(b => b.classList.toggle('on', +b.dataset.v === QUAL.level));
   init3D();
@@ -5939,6 +6356,7 @@ function boot2() {
   wireHooks();
   renderIcons();
   setupInput();
+  setupTouch();
   segment('#o-ai', v => OPTS.ai = v);
   segment('#o-diff', v => OPTS.diff = v);
   segment('#o-q', v => setQuality(v));
